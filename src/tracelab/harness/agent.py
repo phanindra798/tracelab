@@ -42,7 +42,11 @@ def run_episode(
             break
 
         if not out.tool_calls:
-            result = ToolResult(ok=False, message="No tool call.", error_code="no_tool_call")
+            result = ToolResult(
+                ok=False,
+                message=out.error_message or "No tool call.",
+                error_code=out.error_code or "no_tool_call",
+            )
             steps.append(_step(env, len(steps), out, None, result, first=True))
             last_results = [result]
             continue

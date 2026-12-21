@@ -44,7 +44,9 @@ ERROR_CODES = {
     "already_open",
     "already_closed",
     "episode_over",
+    # Produced by the harness, not the env: the model's output was not a usable tool call.
     "no_tool_call",
+    "malformed_tool_call",
 }
 
 

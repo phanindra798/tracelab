@@ -15,6 +15,9 @@ class PolicyOutput(BaseModel):
     latency_ms: float = 0.0
     input_tokens: int = 0
     output_tokens: int = 0
+    # Set when the model's output could not be turned into a tool call at all.
+    error_code: str | None = None  # e.g. "malformed_tool_call"
+    error_message: str | None = None
 
 
 class Policy(Protocol):

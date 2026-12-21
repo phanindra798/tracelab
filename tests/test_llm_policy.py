@@ -71,3 +71,49 @@ def test_answer_without_tool_call_gets_a_nudge():
     run_episode(env, LLMPolicy(client, "m", "fake"), "pick_place/train/0")
     last_user = [m for m in client.requests[1] if m["role"] == "user"][-1]
     assert "must respond by calling" in last_user["content"]
+
+
+def bad_request(message, failed_generation=""):
+    import httpx2 as httpx
+    import openai
+
+    req = httpx.Request("POST", "https://example.invalid/v1/chat/completions")
+    body = {"error": {"message": message, "failed_generation": failed_generation}}
+    return openai.BadRequestError(message, response=httpx.Response(400, request=req), body=body)
+
+
+class RaisingClient(FakeClient):
+    def _create(self, **kwargs):
+        self.requests.append(json.loads(json.dumps(kwargs["messages"])))
+        item = self.responses.pop(0)
+        if isinstance(item, Exception):
+            raise item
+        return item
+
+
+def test_provider_rejected_tool_call_is_a_model_failure_not_a_crash():
+    client = RaisingClient(
+        [
+            bad_request(
+                "tool call validation failed: attempted to call tool 'done<|channel|>x'",
+                failed_generation="<|channel|>commentary to=done",
+            ),
+            response([tool_call("c1", "done", '{"summary": "x"}')]),
+        ]
+    )
+    env = SymbolicTabletop()
+    trace = run_episode(env, LLMPolicy(client, "m", "fake"), "pick_place/train/0")
+    first = trace.steps[0]
+    assert first.tool_call is None
+    assert first.tool_result.error_code == "malformed_tool_call"
+    assert "commentary" in first.model_output  # raw failed generation kept for analysis
+    assert trace.outcome.termination == "done"  # the model got a second chance
+    nudge = [m for m in client.requests[1] if m["role"] == "user"][-1]["content"]
+    assert "could not be used" in nudge
+
+
+def test_other_bad_requests_still_end_the_episode_as_errors():
+    client = RaisingClient([bad_request("context length exceeded")])
+    env = SymbolicTabletop()
+    trace = run_episode(env, LLMPolicy(client, "m", "fake"), "pick_place/train/0")
+    assert trace.outcome.termination == "error"

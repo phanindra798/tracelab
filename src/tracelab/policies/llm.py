@@ -6,9 +6,15 @@ import json
 import time
 from typing import Any
 
+import openai
+
 from tracelab.harness.prompts.v1 import PROMPT_VERSION, SYSTEM_PROMPT
 from tracelab.policies.base import PolicyOutput
 from tracelab.skills.schemas import TOOL_SCHEMAS, ToolCall, ToolResult
+
+# Some providers validate tool calls server-side and reject malformed ones with HTTP 400.
+# That is a MODEL failure (bad output), not an infrastructure failure, so we record it.
+_MALFORMED_MARKERS = ("tool call validation failed", "parsing failed", "failed_generation")
 
 
 class LLMPolicy:
@@ -41,14 +47,25 @@ class LLMPolicy:
     def act(self, last_results: list[ToolResult]) -> PolicyOutput:
         self._add_feedback(last_results)
         start = time.perf_counter()
-        response = self.client.chat.completions.create(
-            model=self.model,
-            messages=self.messages,
-            tools=TOOL_SCHEMAS,
-            tool_choice="auto",
-            temperature=self.temperature,
-            max_tokens=self.max_output_tokens,
-        )
+        try:
+            response = self.client.chat.completions.create(
+                model=self.model,
+                messages=self.messages,
+                tools=TOOL_SCHEMAS,
+                tool_choice="auto",
+                temperature=self.temperature,
+                max_tokens=self.max_output_tokens,
+            )
+        except openai.BadRequestError as e:
+            if not _is_malformed_output(e):
+                raise
+            self._pending_ids = []
+            return PolicyOutput(
+                model_output=_failed_generation(e),
+                error_code="malformed_tool_call",
+                error_message=_error_message(e),
+                latency_ms=(time.perf_counter() - start) * 1000,
+            )
         latency_ms = (time.perf_counter() - start) * 1000
         msg = response.choices[0].message
         raw_calls = msg.tool_calls or []
@@ -85,10 +102,37 @@ class LLMPolicy:
                 else:
                     content = json.dumps({"ok": False, "message": "Not executed."})
                 self.messages.append({"role": "tool", "tool_call_id": call_id, "content": content})
-        elif last_results:  # the model answered without a tool call last turn
+        elif last_results:  # last turn produced no usable tool call
+            reason = last_results[0].message
             self.messages.append(
-                {"role": "user", "content": "You must respond by calling one of the tools."}
+                {
+                    "role": "user",
+                    "content": f"Your last response could not be used ({reason}). You must "
+                    "respond by calling exactly one of the provided tools, with valid JSON "
+                    "arguments.",
+                }
             )
+
+
+def _is_malformed_output(e: openai.BadRequestError) -> bool:
+    text = f"{_error_message(e)} {json.dumps(getattr(e, 'body', None), default=str)}".lower()
+    return any(marker in text for marker in _MALFORMED_MARKERS)
+
+
+def _error_body(e: openai.BadRequestError) -> dict:
+    body = getattr(e, "body", None)
+    if isinstance(body, dict):
+        return body.get("error", body) if isinstance(body.get("error"), dict) else body
+    return {}
+
+
+def _error_message(e: openai.BadRequestError) -> str:
+    return str(_error_body(e).get("message") or e)[:500]
+
+
+def _failed_generation(e: openai.BadRequestError) -> str:
+    """The raw text the model produced, if the provider returns it (Groq does)."""
+    return str(_error_body(e).get("failed_generation") or "")[:4000]
 
 
 def _parse_call(name: str, arguments: str | None) -> ToolCall:
