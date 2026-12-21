@@ -123,6 +123,11 @@ def _print_summary(run_id: str, s: dict) -> None:
     )
     print(f"false success claims: {s['false_success_claims']}/{s['n_episodes']}")
     print(f"terminations: {s['terminations']}")
+    if s["n_infra_errors"]:
+        print(
+            f"excluded (infrastructure errors, rerun these): {s['n_infra_errors']} "
+            f"{s['infra_error_task_ids']}"
+        )
     if s["tool_errors"]:
         print(f"tool errors: {s['tool_errors']}")
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import subprocess
 import time
 import uuid
@@ -38,7 +39,7 @@ def run_episode(
         try:
             out: PolicyOutput = policy.act(last_results)
         except Exception as e:  # API failure, timeout, ...: end the episode, keep the trace
-            termination, error = "error", f"{type(e).__name__}: {e}"
+            termination, error = "error", redact(f"{type(e).__name__}: {e}")[:1000]
             break
 
         if not out.tool_calls:
@@ -112,6 +113,19 @@ def _step(env, t, out: PolicyOutput, call, result: ToolResult, first: bool) -> S
         input_tokens=out.input_tokens if first else 0,
         output_tokens=out.output_tokens if first else 0,
     )
+
+
+_REDACTIONS = [
+    (re.compile(r"org_[A-Za-z0-9]+"), "org_<redacted>"),  # provider account ids
+    (re.compile(r"(sk|gsk|hf)_[A-Za-z0-9]{8,}"), r"\1_<redacted>"),  # API keys, just in case
+]
+
+
+def redact(text: str) -> str:
+    """Traces get published, so strip account ids and anything key-like from error text."""
+    for pattern, repl in _REDACTIONS:
+        text = pattern.sub(repl, text)
+    return text
 
 
 def state_hash(env: SymbolicTabletop) -> str:

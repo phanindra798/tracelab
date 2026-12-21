@@ -9,7 +9,12 @@ from tracelab.analysis.stats import wilson_interval
 from tracelab.traces.schema import Trace
 
 
-def summarize(traces: list[Trace]) -> dict:
+def summarize(all_traces: list[Trace]) -> dict:
+    # Episodes cut short by infrastructure (API down, rate limit) say nothing about the
+    # model, so they are excluded from rates and reported separately. Model mistakes
+    # (bad tool calls, wrong actions) are recorded as steps and DO count.
+    infra_errors = [t for t in all_traces if t.outcome.termination == "error"]
+    traces = [t for t in all_traces if t.outcome.termination != "error"]
     n = len(traces)
     succ = sum(t.outcome.success for t in traces)
     false_claims = sum(t.outcome.claimed_success and not t.outcome.success for t in traces)
@@ -29,6 +34,8 @@ def summarize(traces: list[Trace]) -> dict:
     successes = [t for t in traces if t.outcome.success]
     return {
         "n_episodes": n,
+        "n_infra_errors": len(infra_errors),
+        "infra_error_task_ids": [t.task.task_id for t in infra_errors],
         "success": succ,
         "success_rate": rate,
         "success_ci95": [lo, hi],
