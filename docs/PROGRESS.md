@@ -86,9 +86,10 @@ say nothing about the model.
 | 20261222-smoke2-gpt-oss-20b-high | stack/val/0 | success, 12 steps, 16,532 tokens |
 | 20261222-smoke2-gpt-oss-20b-high | container_lid/val/0 | `give_up` after one look: "No red cube present" (it was in a closed box) |
 
-Run `20261222-smoke3-gpt-oss-120b-verify-high` checks `verify` and the returned reasoning. `stack/val/0`: success in
-13 steps, 24,467 tokens; the first `done` was held, the model looked again, then said `done`. The other episodes are
-in its summary if the free plan's token limit let them finish.
+Run `20261222-smoke3-gpt-oss-120b-verify-high` (gpt-oss-120b, `verify`, `high`) checks the new harness and the
+returned reasoning: `stack/val/0` success in 13 steps, `container_lid/val/0` success in 30 steps (85,391 tokens).
+In both, the first `done` was held, the model looked again, then said `done`. The third task was not started
+(time limit).
 
 Seen twice: the model picks a cube, then tries to pick it again 4 times. Checked: every tool result was in its
 messages, so the harness did not lose anything.
@@ -107,6 +108,8 @@ this: `96ee7e4` → `a065d0a`, `0cf6d9c` → `cb17498`, `d2ac0cf` → `9350741`.
   Kaggle is untested until the owner's first run.
 - The rules can't detect `wrong_order`, `stale_belief` or `misread_instruction` yet. `tracelab label` prints
   how many failures have no cause; those go to the LLM judge or to hand labels.
+- **Groq's free plan is slow:** 8,000 tokens a minute. Two gpt-oss-120b episodes took 66 s and 294 s and used about
+  40 of the 100 daily requests. So the large-model comparison is about 2–5 episodes a day.
 - `latency_ms` includes the client's waiting time when Groq's token limit slows it down (seen: 0.5 s, then
   about 7 s per call). Do not report latency from the free tier.
 - An LLM run that is stopped early has no `summary.json` (it is written at the end). Its traces are safe.
@@ -123,20 +126,49 @@ this: `96ee7e4` → `a065d0a`, `0cf6d9c` → `cb17498`, `d2ac0cf` → `9350741`.
 | Item | Used | Limit |
 |---|---|---|
 | API cost ($) | 0 (Groq free tier) | owner sets |
-| Groq requests | about 100 on 2026-12-21, about 32 on 2026-12-22 (gpt-oss-20b) | 100/day/model (free tier) |
+| Groq requests | gpt-oss-20b: about 100 on 2026-12-21, about 32 on 2026-12-22. gpt-oss-120b: small tests on 2026-12-22 | 100/day/model (free tier) |
 | GPU hours | 0 | about 30 a week on Kaggle (free) |
 
-## Session log
+## Daily log
 
-- **2026-12-21 · Session 0:** Planning done.
-- **2026-12-21 · Session 1:** Day 1 built and tested (35 tests). First LLM traces recorded.
-  Found and fixed two measurement problems: (1) provider-rejected tool calls were counted
-  as infrastructure errors, (2) rate-limited episodes were counted as model failures.
-  Next: owner steps 1–3, then steps 4–7.
-- **2026-12-22 · Session 2:** Checked the plan before coding. Similar papers exist, so the main question
-  is now "fix it in the harness or in the model?". No code changed. Next: owner decisions D1–D4.
-- **2026-12-22 · Session 3:** Phase A built. The careful policy showed that the planned step budget (3x + 5)
-  would have punished agents for checking their work, so it is now 4x + 10. Next: phase B.
-- **2026-12-22 · Session 3, part 2:** The owner has no budget, so models run on Kaggle and the laptop. Built the
-  phase B code. Found in Ollama's source code: 4k context by default on small GPUs, old messages dropped
-  silently. Runs now refuse to start in that case. Next: speed test by the owner.
+One entry per working day, updated at the end of every work block.
+
+### 2026-12-21 (day 1)
+- Planned the project. Built the first version: symbolic table, robot tools, 2 task families, traces, 35 tests.
+- Recorded the first LLM traces.
+- Fixed two measurement problems: rejected tool calls were counted as API errors, and rate-limited episodes
+  were counted as model failures.
+
+### 2026-12-22 (day 2)
+**Planning**
+- Checked the plan before coding and read related papers. New main question: is a false "done" better fixed in
+  the harness or by training the model?
+- The owner approved the design changes (P3–P9, ADR 0003).
+- Put the project on GitHub and cleaned the repo and its history.
+
+**Phase A: the base**
+- 5 task families (2 before), with harder tasks.
+- 4 splits that can never share a task. Before, some test tasks were copies of training tasks.
+- 4 kinds of faults, including actions that fail silently.
+- `give_up` tool, reasoning saved in traces, runs from a config file.
+- Fairer step limit: 4 x planner steps + 10.
+- 6 baseline runs of 400 episodes each with scripted policies (see Results).
+
+**Phase B: the code**
+- 3 new harnesses: `verify`, `nudge`, `reflect`.
+- Automatic labels for failed episodes: how it ended and why. Recovery rate after silent failures.
+- Fair comparison of two runs on the same tasks, with 95% CI and p-value.
+- Parallel runs, time limit, resume, and a report of the hours needed.
+- The model now gets its own earlier reasoning back.
+- Safety check for Ollama: a run is refused if the context is too small. Otherwise old messages are dropped
+  silently.
+- Kaggle script, laptop guide (`docs/RUNNING.md`) and speed test.
+
+**Checks**
+- 121 tests pass. The Kaggle script was dry-run with a fake model server, also from a fresh clone.
+- Small real runs on Groq's free plan: gpt-oss-20b 2 successes and 1 `give_up`; gpt-oss-120b with `verify`
+  2 successes. Too few to say anything about the models.
+
+**Decision:** no money for now, so Kaggle + laptop + Groq free plan (ADR 0005).
+
+**Next:** the owner runs the speed test on Kaggle and the laptop. Then the pilot.
