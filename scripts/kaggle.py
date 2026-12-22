@@ -59,30 +59,35 @@ def start_server(gpu: int, log_dir: Path) -> subprocess.Popen:
     raise SystemExit(f"Ollama did not start on GPU {gpu}; see {log.name}")
 
 
-# (thinking, faults) for each model, in this order.
+# (harness, thinking, faults) for each model, in this order.
 PLANS = {
-    "speed": [("on", "high"), ("off", "high")],
+    "speed": [("baseline", "on", "high"), ("baseline", "off", "high")],
     "pilot": [
-        ("on", "high"),
-        ("on", "very_high"),
-        ("off", "high"),
-        ("off", "very_high"),
-        ("on", "none"),
+        ("baseline", "on", "high"),
+        ("baseline", "on", "very_high"),
+        ("baseline", "off", "high"),
+        ("baseline", "off", "very_high"),
+        ("baseline", "on", "none"),
     ],
+    "pilot2": [("baseline", "off", "high"), ("verify", "off", "high")],
 }
 
 
 def run_queue(gpu: int, model: str, args, out_dir: Path) -> None:
-    for thinking, faults in PLANS[args.plan]:
-        run_job(gpu, model, thinking, faults, args, out_dir)
+    for setup in PLANS[args.plan]:
+        run_job(gpu, model, *setup, args, out_dir)
 
 
-def run_job(gpu: int, model: str, thinking: str, faults: str, args, out_dir: Path) -> None:
-    label = f"{model.replace(':', '-')}-{'think' if thinking == 'on' else 'nothink'}-{faults}"
+def run_job(
+    gpu: int, model: str, harness: str, thinking: str, faults: str, args, out_dir: Path
+) -> None:
+    mode = "think" if thinking == "on" else "nothink"
+    label = f"{model.replace(':', '-')}-{mode}-{harness}-{faults}"
     run_id = f"{datetime.now():%Y%m%d-%H%M}-{args.plan}-kaggle-{label}"
-    config = "pilot.yaml" if args.plan == "pilot" else "speed_test.yaml"
+    config = "speed_test.yaml" if args.plan == "speed" else f"{args.plan}.yaml"
     cmd = ["uv", "run", "--no-sync", "tracelab", "run", "--config", f"experiments/{config}"]
-    cmd += ["--model", model, "--faults", faults, "--workers", str(WORKERS)]
+    cmd += ["--model", model, "--faults", faults, "--harness", harness]
+    cmd += ["--workers", str(WORKERS)]
     cmd += ["--run-id", run_id, "--out-dir", str(out_dir)]
     if args.n:
         cmd += ["--n", str(args.n)]

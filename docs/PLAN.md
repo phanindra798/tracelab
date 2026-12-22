@@ -146,13 +146,14 @@ small, we add tasks, not claims. Family-level numbers are exploratory.
 | Id | Question | Setups | Episodes |
 |---|---|---|---|
 | Pilot | Is difficulty right? Thinking on or off? | 2 models x 5 setups x 25 `val` tasks: thinking on with none/high/very_high, thinking off with high/very_high | 250 |
+| Pilot 2 | Is the new wording clear? How big is the effect of `verify`? | 2 models x baseline/verify x high, thinking off, 50 `val` tasks | 200 |
 | E1 | How often do models claim false success? (H1) | 3 models x baseline x none/high | 1,800 |
 | E2 | Does checking help? | 3 models x verify x high | 900 |
 | E2b | Looking, or just a second chance? (H2) | 1 model x nudge x high | 300 |
 | E2c | Does reflection help? (exploratory) | 1 model x reflect x high | 300 |
 | E4 | Does it hold on new, longer tasks? | 3 models x baseline/verify x high, 150 `test_ood` tasks, 1 repeat | 900 |
 | E5 | Does it hold with physics? | 2 models x baseline/verify x 50 tasks | 200 |
-| | | **Total** | **4,650** |
+| | | **Total** | **4,850** |
 
 E3 (fault levels) is now part of E1. E1 and E2 use `test_iid`.
 

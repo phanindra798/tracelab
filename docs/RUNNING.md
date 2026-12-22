@@ -7,7 +7,7 @@
 | Groq free plan (100 requests a day per model) | a small comparison with a large model |
 
 Always start with the speed test. It plays 5–10 episodes and prints how many hours 250, 300 and
-4,650 episodes would take on that computer.
+4,850 episodes would take on that computer.
 
 ## Kaggle
 
@@ -17,8 +17,8 @@ Always start with the speed test. It plays 5–10 episodes and prints how many h
    !git clone -q https://github.com/phanindra798/tracelab /tmp/tracelab || git -C /tmp/tracelab pull -q
    !cd /tmp/tracelab && python scripts/kaggle.py
    ```
-   For the pilot, add `--plan pilot` at the end (about 2 hours).
-3. When it has finished, download `tracelab-speed.zip` or `tracelab-pilot.zip` from the **Output** panel.
+   For the pilot, add `--plan pilot` (about 2 hours) or `--plan pilot2` (about 1 hour) at the end.
+3. When it has finished, download `tracelab-<plan>.zip` from the **Output** panel.
 4. Stop the session. Idle time also uses up the weekly GPU hours.
 
 ## Windows laptop

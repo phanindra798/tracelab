@@ -87,3 +87,19 @@ def test_bad_task_ids_are_rejected():
     for bad in ["nope", "stack/train", "fly/train/1", "stack/holdout/1", "stack/train/x"]:
         with pytest.raises(ValueError):
             build_task_from_id(bad)
+
+
+def test_instructions_leave_no_room_for_two_readings():
+    # Pilot 1: "on the center pad" was read as true for a cube on top of a cube on that pad, and
+    # "close the lid" did not say which box.
+    for family in FAMILIES:
+        for split in SPLITS:
+            for task in tasks(family, split)[:100]:
+                text = task.instruction
+                pads = sum(g.type == "on_location" for g in task.goals)
+                assert text.count("(not on another cube)") == pads
+                assert "the lid" not in text
+                closed = [g.target for g in task.goals if g.type == "in_closed_container"]
+                for box in closed:
+                    color = task.initial_state.containers[box].color
+                    assert f"close the {color} box" in text

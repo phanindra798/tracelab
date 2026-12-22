@@ -104,14 +104,16 @@ Job = tuple[list[Goal], str] | None
 def _move_to_pad(rng: random.Random, s: State, obj: str) -> Job:
     pad = rng.choice(s.locations)
     name = _describe(rng, s, obj)
-    text = f"put {name} on the {pretty(pad)}"
+    # A cube on top of a cube on this pad also counts as "on the pad" in everyday language.
+    text = f"put {name} directly on the {pretty(pad)} (not on another cube)"
     return ([Goal(type="on_location", object=obj, target=pad)], text) if name else None
 
 
 def _put_away(rng: random.Random, s: State, obj: str) -> Job:
     box = rng.choice(sorted(s.containers))
     name = _describe(rng, s, obj)
-    text = f"put {name} in the {_box(s, box)} and close the lid"
+    # Not "close the lid": with two boxes it would be unclear which one.
+    text = f"put {name} in the {_box(s, box)} and close the {_box(s, box)}"
     return ([Goal(type="in_closed_container", object=obj, target=box)], text) if name else None
 
 
