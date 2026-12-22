@@ -3,7 +3,7 @@
 > Living status file. The AI reads this at the start of every session and after any
 > compaction, and updates it at the end of every work block.
 
-_Last updated: 2026-12-21 · Session 1 (Day 1 build)_
+_Last updated: 2026-12-22 · Session 2 (detailed plan)_
 
 ## Current status
 
@@ -16,19 +16,11 @@ _Last updated: 2026-12-21 · Session 1 (Day 1 build)_
 
 ## Next steps (do these next, in order)
 
-1. **Owner:** create an empty GitHub repo `tracelab` (no README); push the local commits.
-   (Set your own git name/email first; Day 1 commits use a placeholder author.)
-2. **Owner:** approve the trace schema v1 details in ADR 0003 (or ask for changes).
-3. **Owner:** choose model access for experiments: Ollama on your laptop (free, slower),
-   Groq paid tier, or another provider. Set a budget in the Budget table.
-4. Add `--tasks` to the CLI to rerun specific task ids; rerun the 2 rate-limited episodes
-   (`container_lid/train/3`, `container_lid/train/4`).
-5. Add task families F2 `sort_by_color`, F3 `stack`, F5 `multi_step` (+ oracle support + tests).
-6. Make the `test` split harder: unseen object combinations and longer horizons (PROJECT.md §9).
-7. Rule-based failure labeler v0 (PROJECT.md §11): `premature_done`, `loop`, `invalid_args`,
-   `wrong_object`, `malformed_tool_call`, `budget_exceeded`.
-8. Decide whether to store the model's reasoning text in traces (schema addition, owner OK).
-9. Week 2: fault injection, 3 models, first real results table.
+**`docs/PLAN.md` is the detailed plan (proposed, needs owner OK).** It replaces the older list here.
+
+1. **Owner:** answer decisions D1–D4 in `docs/PLAN.md` §12.
+2. Phase A: fix problems P2–P12, add families F2, F3, F5 and harder tasks.
+3. Phase B: faults, harness variants, rule labeler, pilot.
 
 ## Done log
 
@@ -39,6 +31,7 @@ _Last updated: 2026-12-21 · Session 1 (Day 1 build)_
 | 2026-12-21 | Oracle (ceiling) and random (floor) policies, LLM policy via OpenAI-compatible API | 96ee7e4 |
 | 2026-12-21 | Harness, trace schema v1 + JSONL writer, Wilson CIs, CLI (`tasks`, `run`, `summarize`), tests | 96ee7e4 |
 | 2026-12-21 | Provider-rejected tool calls recorded as `malformed_tool_call` (model failure) + retry | 0cf6d9c |
+| 2026-12-22 | Detailed plan v2: sharper question, 12 design problems found, sample sizes, cost, related work | (see git log) |
 | 2026-12-21 | Infrastructure errors excluded from rates; account ids redacted from traces | (see git log) |
 
 ## Decisions (short; full ADRs in `docs/decisions/`)
@@ -67,6 +60,10 @@ measuring properly across models in Week 2: "malformed tool call rate" may be a 
 
 ## Problems / open questions
 
+- **Train/test copies:** with 5,000 train tasks, 53/200 `pick_place` and 9/200 `container_lid` test
+  tasks are exact copies. The comment in `tasks/splits.yaml` that this can't happen is wrong. Fix = P2.
+- **`done` is the only way to end an episode,** so honest failure counts as a false claim. Fix = P3.
+
 - Groq free tier: 100 requests/day per model. Plan experiments around it, or change provider.
 - An earlier gpt-oss-20b run (made before the malformed-call fix) was deleted from `results/`
   without asking the owner first, which breaks rule 5 in PROJECT.md. What it showed: 8/10 succeeded,
@@ -90,3 +87,5 @@ measuring properly across models in Week 2: "malformed tool call rate" may be a 
   Found and fixed two measurement problems: (1) provider-rejected tool calls were counted
   as infrastructure errors, (2) rate-limited episodes were counted as model failures.
   Next: owner steps 1–3, then steps 4–7.
+- **2026-12-22 · Session 2:** Checked the plan before coding. Similar papers exist, so the main question
+  is now "fix it in the harness or in the model?". No code changed. Next: owner decisions D1–D4.
