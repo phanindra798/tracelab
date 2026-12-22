@@ -11,6 +11,7 @@ import uuid
 from datetime import UTC, datetime
 
 from tracelab.envs.base import RobotEnv
+from tracelab.harness.variants import CHECK_REQUESTED, Harness
 from tracelab.policies.base import Policy, PolicyOutput
 from tracelab.skills.schemas import ENV_API_VERSION, ToolCall, ToolResult
 from tracelab.traces.schema import AgentInfo, EnvInfo, Faults, Outcome, Step, TaskInfo, Trace
@@ -30,6 +31,7 @@ def run_episode(
     task = env.task
     max_steps = max_steps or task.step_budget
     policy.reset(task.instruction)
+    variant = Harness(harness)
 
     steps: list[Step] = []
     last_results: list[ToolResult] = []
@@ -58,9 +60,12 @@ def run_episode(
 
         last_results = []
         for i, call in enumerate(out.tool_calls):
-            result = env.step(call)
+            held = variant.before(call, steps_left_after=max_steps - len(steps) - 1)
+            result = held or variant.after(env.step(call))
             steps.append(_step(env, len(steps), turn, out, call, result, first=(i == 0)))
             last_results.append(result)
+            if held:
+                break  # the agent must react to this first
             if call.name in ("done", "give_up") and result.ok:
                 claimed, termination = call.name == "done", call.name
                 break
@@ -119,7 +124,8 @@ def _step(
     result: ToolResult,
     first: bool,
 ) -> Step:
-    fault = getattr(env, "last_fault", None) if call else None  # no call: the env did nothing
+    reached_env = call is not None and result.error_code != CHECK_REQUESTED
+    fault = getattr(env, "last_fault", None) if reached_env else None
     return Step(
         t=t,
         turn=turn,

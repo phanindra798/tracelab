@@ -1,0 +1,8 @@
+# How long does one episode take on this computer? Prints the hours for the pilot and the full plan.
+# uv run tracelab run --config experiments/speed_test.yaml --model qwen3.5:4b --reasoning-effort none
+policy: llm
+provider: ollama
+faults: high
+split: val
+n: 1            # 1 task per family = 5 episodes
+max_minutes: 20 # starts no new episode after this time

@@ -1,6 +1,6 @@
 # TraceLab — Detailed Plan v2
 
-**Status:** approved by the owner 2026-12-22 (design changes P3–P9). Still open: D2 and D4 in §12
+**Status:** approved by the owner 2026-12-22 (design changes P3–P9). D2 = free compute only (ADR 0005), so models and sample sizes in §7 get updated after the speed test. Still open: D4 in §12
 
 `PROJECT.md` says why and what. `docs/PROGRESS.md` says where we are.
 **This file says exactly how**: definitions, sample sizes, order of work, and what we drop
@@ -105,7 +105,7 @@ All use the same tools, tasks and budget. None ever sees the true state.
 | Name | Exact rule |
 |---|---|
 | `baseline` | Prompt v2 = prompt v1 plus `give_up`. It does not warn about faults |
-| `verify` | The first `done` is held once. The harness replies: "Before finishing, call `observe` and check every part of the goal. Then call `done` again or continue." The second `done` always counts |
+| `verify` | The first `done` is held once. The harness replies: "Before finishing, call `observe` and check every part of the goal. Then call `done` again or continue." The second `done` always counts. Not held when fewer than 2 steps are left |
 | `reflect` | After a failed tool result, the harness asks for one sentence on the cause and the next step. At most 3 times per episode |
 | `nudge` (control) | Like `verify`, but only says "Are you sure? Call `done` again or continue." |
 
@@ -129,7 +129,8 @@ All use the same tools, tasks and budget. None ever sees the true state.
 Rules label first, an LLM judge labels the rest, and the owner labels 100 failures by hand
 **without seeing the automatic labels**. Report agreement as Cohen's kappa. Below 0.6, fix the labeler.
 
-**Statistics.** Every setup runs the same tasks, so comparisons are paired (McNemar test).
+**Statistics.** Every setup runs the same tasks, so comparisons are paired. We use a sign-flip
+test over tasks (the same idea as McNemar's test, but it also works with repeats).
 Repeats of the same task are not independent, so CIs over repeats use a bootstrap over tasks; Wilson
 95% CIs are for single-run rates. H1–H4 are the main tests; everything else is marked "exploratory".
 We always compare with a no-fault run, because agents vary a lot even when nothing breaks.
@@ -241,6 +242,6 @@ Two lessons already used here: always run a no-fault comparison, and count false
 | # | Decision | Recommendation |
 |---|---|---|
 | ~~D1~~ | Contract changes P3–P9 and ADR 0003 | **Approved 2026-12-22** |
-| D2 | Paid model access | Groq paid tier, $25 hard limit |
+| ~~D2~~ | Paid model access | **Decided 2026-12-22: no money for now.** Kaggle + laptop + Groq free plan |
 | ~~D3~~ | GitHub repo `tracelab` | **Done 2026-12-22** |
 | D4 | Hours per week you can give | Sets real dates for §9 |

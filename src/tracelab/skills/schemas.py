@@ -48,6 +48,7 @@ ERROR_CODES = {
     # Produced by the harness, not the env: the model's output was not a usable tool call.
     "no_tool_call",
     "malformed_tool_call",
+    "check_requested",  # the harness held back the first `done` (harness/variants.py)
 }
 
 

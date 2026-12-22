@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import os
+import urllib.request
 from pathlib import Path
 
 from openai import OpenAI
@@ -27,6 +29,9 @@ def load_dotenv(path: str | Path = ".env") -> None:
         os.environ.setdefault(key.strip(), value.strip())
 
 
+MIN_CONTEXT = 8192  # tokens; a long episode does not fit in less
+
+
 def make_client(provider: str) -> OpenAI:
     if provider not in PROVIDERS:
         raise ValueError(f"Unknown provider '{provider}'. Known: {sorted(PROVIDERS)}")
@@ -34,4 +39,35 @@ def make_client(provider: str) -> OpenAI:
     base_url = os.environ.get(f"{provider.upper()}_BASE_URL", cfg["base_url"])
     key = os.environ.get(cfg["key_env"]) if cfg["key_env"] else None
     # Local servers ignore the key; some proxies inject the real key. Never print it.
-    return OpenAI(base_url=base_url, api_key=key or "not-set", timeout=60.0, max_retries=3)
+    # A local model may need minutes for one answer. No retries there: a retry would hide a broken
+    # tool call, which is the model's own mistake.
+    local = cfg["key_env"] is None
+    return OpenAI(
+        base_url=base_url,
+        api_key=key or "not-set",
+        timeout=900.0 if local else 60.0,
+        max_retries=0 if local else 3,
+    )
+
+
+def ollama_model_info(client: OpenAI, model: str) -> dict:
+    """Load the model and report its real context size and how much of it is on the GPU.
+
+    With less than 24 GB of GPU memory Ollama uses 4,096 tokens by default. When a chat gets
+    longer, it silently drops the oldest messages, and the agent forgets what it did.
+    """
+    client.chat.completions.create(
+        model=model, messages=[{"role": "user", "content": "Say ok."}], max_tokens=1
+    )
+    url = str(client.base_url).rstrip("/").removesuffix("/v1") + "/api/ps"
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # local: no proxy
+    with opener.open(url, timeout=30) as r:
+        loaded = json.load(r)["models"]
+    names = {model, f"{model}:latest"}
+    info = next(m for m in loaded if m["name"] in names or m["model"] in names)
+    return {
+        "context_length": info["context_length"],
+        "gpu_share": round(info["size_vram"] / info["size"], 2) if info["size"] else 0.0,
+        "digest": info["digest"],
+        "quantization": info.get("details", {}).get("quantization_level"),
+    }

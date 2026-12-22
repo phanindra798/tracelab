@@ -36,6 +36,8 @@ uv run tracelab run --policy llm --provider groq --model openai/gpt-oss-20b --n 
 ```bash
 uv run tracelab run --policy llm --provider ollama --model <local-model> --n 5
 ```
+How to run open models for free on Kaggle or a laptop: `docs/RUNNING.md`.
+
 Run with faults, from a config file (free, no LLM needed):
 ```bash
 uv run tracelab run --config experiments/fault_baselines.yaml
@@ -54,7 +56,9 @@ Each run writes `results/<run_id>/` with `config.json`, `traces.jsonl` and `summ
 | LLM policy via OpenAI-compatible APIs (Groq, Ollama, vLLM) | ✅ |
 | Trace schema 1.1 (Pydantic, validated JSONL) | ✅ |
 | Model failures vs infrastructure failures separated | ✅ |
-| Harness variants, failure labeler, dashboard, physics env (MuJoCo) | planned |
+| Harness variants: `verify`, `nudge` (control), `reflect` | ✅ |
+| Rule-based failure labels, recovery rate, paired comparison of two runs | ✅ |
+| Dashboard, physics env (MuJoCo) | planned |
 
 ## Design
 

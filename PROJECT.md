@@ -230,16 +230,17 @@ tracelab/
     tasks/      families.py  generator.py  planner.py
     skills/     schemas.py
     faults/     injector.py
-    harness/    agent.py  llm_client.py  prompts/
+    harness/    agent.py  variants.py  llm_client.py  prompts/
     policies/   random_policy.py  oracle.py  careful.py
     traces/     schema.py  writer.py  store.py
-    analysis/   predicates.py  classify.py  metrics.py  stats.py
+    analysis/   predicates.py  replay.py  classify.py  metrics.py  stats.py
     dashboard/  app.py
     cli.py
   experiments/            (one YAML per experiment)
   results/                (gitignored except small summaries)
   tests/
-  docs/  PROGRESS.md  decisions/  report/
+  scripts/   kaggle.py
+  docs/  PROGRESS.md  PLAN.md  RUNNING.md  decisions/  report/
 ```
 
 ## 16. Milestones (about 6 weeks)

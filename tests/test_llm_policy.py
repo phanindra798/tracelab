@@ -52,6 +52,8 @@ def test_llm_policy_runs_an_episode_and_feeds_back_tool_results():
     assert trace.steps[0].model_output == "Let me look."
     assert trace.steps[0].reasoning == "Hmm." and trace.steps[1].reasoning is None
     assert trace.outcome.total_tokens == (len(actions) + 2) * 120
+    # The model gets its own earlier reasoning back.
+    assert client.requests[1][2]["reasoning"] == "Hmm."
     # The 2nd request must contain the answer to tool call c1.
     tool_msgs = [m for m in client.requests[1] if m["role"] == "tool"]
     assert tool_msgs[0]["tool_call_id"] == "c1" and '"ok":true' in tool_msgs[0]["content"]

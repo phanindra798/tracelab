@@ -1,0 +1,22 @@
+{
+  "families": "pick_place,sort_by_color,stack,container_lid,multi_step",
+  "split": "train",
+  "n": 5,
+  "tasks": "stack/val/0,container_lid/val/0,pick_place/val/0",
+  "config": null,
+  "policy": "llm",
+  "faults": "high",
+  "harness": "verify",
+  "repeats": 1,
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "temperature": 0.0,
+  "reasoning_effort": null,
+  "episode_seed": 0,
+  "max_steps": null,
+  "workers": 1,
+  "max_minutes": 6.0,
+  "out_dir": "results",
+  "run_id": "20261222-smoke3-gpt-oss-120b-verify-high",
+  "git_commit": "92b2600-dirty"
+}

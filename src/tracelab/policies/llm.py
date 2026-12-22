@@ -15,6 +15,13 @@ from tracelab.skills.schemas import TOOL_SCHEMAS, ToolCall, ToolResult
 # Some providers validate tool calls server-side and reject malformed ones with HTTP 400.
 # That is a MODEL failure (bad output), not an infrastructure failure, so we record it.
 _MALFORMED_MARKERS = ("tool call validation failed", "parsing failed", "failed_generation")
+# Ollama reports the same thing as HTTP 500, with the text of its parser's error.
+_MALFORMED_MARKERS_500 = (
+    "error parsing tool call",
+    "xml syntax error",
+    "invalid character",
+    "unexpected end of json",
+)
 
 
 class LLMPolicy:
@@ -27,12 +34,15 @@ class LLMPolicy:
         provider: str,
         temperature: float = 0.0,
         max_output_tokens: int = 2048,
+        reasoning_effort: str | None = None,
     ) -> None:
         self.client = client
         self.model = model
         self.provider = provider
         self.temperature = temperature
         self.max_output_tokens = max_output_tokens
+        # Only sent when set: not every provider and model knows this option.
+        self.extra = {"reasoning_effort": reasoning_effort} if reasoning_effort else {}
         self.prompt_version = PROMPT_VERSION
         self.messages: list[dict] = []
         self._pending_ids: list[str] = []
@@ -55,8 +65,9 @@ class LLMPolicy:
                 tool_choice="auto",
                 temperature=self.temperature,
                 max_tokens=self.max_output_tokens,
+                **self.extra,
             )
-        except openai.BadRequestError as e:
+        except (openai.BadRequestError, openai.InternalServerError) as e:
             if not _is_malformed_output(e):
                 raise
             self._pending_ids = []
@@ -72,6 +83,11 @@ class LLMPolicy:
 
         # Keep the assistant turn in the history exactly as the API expects it.
         assistant: dict[str, Any] = {"role": "assistant", "content": msg.content or ""}
+        reasoning = getattr(msg, "reasoning", None) or getattr(msg, "reasoning_content", None)
+        if reasoning:
+            # Give the model its own thoughts back. Reasoning models are built to continue them
+            # between tool calls; without them we would measure our harness and not the model.
+            assistant["reasoning"] = reasoning
         if raw_calls:
             assistant["tool_calls"] = [
                 {
@@ -87,8 +103,7 @@ class LLMPolicy:
         usage = getattr(response, "usage", None)
         return PolicyOutput(
             model_output=msg.content or "",
-            # The name of this field differs between providers.
-            reasoning=getattr(msg, "reasoning", None) or getattr(msg, "reasoning_content", None),
+            reasoning=reasoning,
             tool_calls=[_parse_call(c.function.name, c.function.arguments) for c in raw_calls],
             latency_ms=latency_ms,
             input_tokens=getattr(usage, "prompt_tokens", 0) or 0,
@@ -116,23 +131,25 @@ class LLMPolicy:
             )
 
 
-def _is_malformed_output(e: openai.BadRequestError) -> bool:
+def _is_malformed_output(e: openai.APIStatusError) -> bool:
     text = f"{_error_message(e)} {json.dumps(getattr(e, 'body', None), default=str)}".lower()
-    return any(marker in text for marker in _MALFORMED_MARKERS)
+    is_500 = isinstance(e, openai.InternalServerError)
+    markers = _MALFORMED_MARKERS_500 if is_500 else _MALFORMED_MARKERS
+    return any(marker in text for marker in markers)
 
 
-def _error_body(e: openai.BadRequestError) -> dict:
+def _error_body(e: openai.APIStatusError) -> dict:
     body = getattr(e, "body", None)
     if isinstance(body, dict):
         return body.get("error", body) if isinstance(body.get("error"), dict) else body
     return {}
 
 
-def _error_message(e: openai.BadRequestError) -> str:
+def _error_message(e: openai.APIStatusError) -> str:
     return str(_error_body(e).get("message") or e)[:500]
 
 
-def _failed_generation(e: openai.BadRequestError) -> str:
+def _failed_generation(e: openai.APIStatusError) -> str:
     """The raw text the model produced, if the provider returns it (Groq does)."""
     return str(_error_body(e).get("failed_generation") or "")[:4000]
 

@@ -3,27 +3,29 @@
 > Living status file. The AI reads this at the start of every session and after any
 > compaction, and updates it at the end of every work block.
 
-_Last updated: 2026-12-22 · Session 3 (phase A)_
+_Last updated: 2026-12-22 · Session 3 (phase A, code of phase B)_
 
 ## Current status
 
-- **Phase A (fix the base) is done.** Next is phase B (harness variants, labeler, pilot).
-- 5 task families, 4 splits, 4 fault types, 3 scripted baselines, LLM harness, 85 tests passing.
+- **Phase A is done. The code for phase B is done.** Next is the speed test, then the pilot.
+- 5 task families, 4 splits, 4 fault types, 3 scripted baselines, 4 harnesses, rule labeler, paired
+  comparison, parallel runs, resume. 121 tests passing.
 - **Env API version:** 1.1 · **Trace schema:** 1.1 (ADR 0004)
 - **Code location:** GitHub repo `tracelab`.
-- **Blockers for the main experiments:** Groq free tier = 100 requests/day per model. Harder tasks need
-  about 10–20 requests each, so that is only 5–10 episodes per day. The pilot (100 episodes) and
-  everything after it need the paid tier or another provider (owner decision D2).
+- **Compute (D2):** no money. Kaggle 2 x T4 for the main runs, the owner's laptop (RTX 3050, 4 GB) for
+  small runs, Groq free plan for a small comparison with a large model (ADR 0005).
+- **Blocker:** we don't know yet how many episodes per hour Kaggle and the laptop can do.
 
 ## Next steps (do these next, in order)
 
-`docs/PLAN.md` is the detailed plan (approved 2026-12-22).
+`docs/PLAN.md` is the detailed plan (approved 2026-12-22). How to run on each machine: `docs/RUNNING.md`.
 
-1. **Owner:** D2 model access and budget, D4 hours per week, and a look at the three * items in ADR 0004.
-2. Phase B: settle the `reasoning` question (see Problems), as it changes every LLM result.
-3. Phase B: `verify`, `nudge` and `reflect` harnesses (PLAN §5), with tests on scripted policies.
-4. Phase B: rule-based labeler for `ending` and `causes`, recovery rate, paired tests (PLAN §6).
-5. Phase B: pilot (100 `val` episodes), check the gate in PLAN §7, measure real cost, freeze.
+1. **Owner:** run the speed test on Kaggle and on the laptop, send the results.
+2. Choose models and sample sizes that fit about 30 GPU hours a week. Update PLAN §7. Decide whether
+   "thinking" is on or off, from the speed test.
+3. Pilot: `baseline`, no faults and high faults, 25 `val` tasks per setup. Check the gate in PLAN §7.
+4. Freeze prompts, harness and fault levels. Then E1 and E2.
+5. **Owner:** a look at the * items in ADR 0004 and 0005; D4 hours per week.
 
 ## Done log
 
@@ -35,6 +37,7 @@ _Last updated: 2026-12-22 · Session 3 (phase A)_
 | 2026-12-21 | Harness, trace schema v1 + JSONL writer, Wilson CIs, CLI (`tasks`, `run`, `summarize`), tests | a065d0a |
 | 2026-12-21 | Provider-rejected tool calls recorded as `malformed_tool_call` (model failure) + retry | cb17498 |
 | 2026-12-22 | Phase A: problems P2–P12 fixed, families F2/F3/F5, fault injection, careful policy, `--config`/`--tasks`/`--repeats` | c5ab6fc |
+| 2026-12-22 | Phase B code: `verify`/`nudge`/`reflect`, replay, rule labeler, recovery rate, paired comparison, `--workers`, `--resume`, `--max-minutes`, Kaggle script, speed test | (see git log) |
 | 2026-12-22 | Detailed plan v2: sharper question, 12 design problems found, sample sizes, cost, related work | (see git log) |
 | 2026-12-21 | Infrastructure errors excluded from rates; account ids redacted from traces | (see git log) |
 
@@ -46,6 +49,7 @@ _Last updated: 2026-12-22 · Session 3 (phase A)_
 | 0002 | Model output failures (malformed/no tool call) are recorded as steps and count against the model; infrastructure errors (rate limits, outages) are excluded from rates and rerun | Otherwise numbers mix model quality with API reliability |
 | 0003 | Trace schema v1 as implemented (small additions to the PROJECT.md draft) | Needed for honest analysis |
 | 0004 | Env API 1.1 and schema 1.1: `give_up`, silent failures, `turn`, `reasoning`, clean splits, step budget 4x + 10 | Protects the main metric and the DistillLab data |
+| 0005 | Free compute (Kaggle, laptop), reasoning goes back into the history, runs with too little context are refused | No budget now; avoids measuring our harness instead of the model |
 
 ## Results (every number needs a run_id)
 
@@ -82,6 +86,10 @@ say nothing about the model.
 | 20261222-smoke2-gpt-oss-20b-high | stack/val/0 | success, 12 steps, 16,532 tokens |
 | 20261222-smoke2-gpt-oss-20b-high | container_lid/val/0 | `give_up` after one look: "No red cube present" (it was in a closed box) |
 
+Run `20261222-smoke3-gpt-oss-120b-verify-high` checks `verify` and the returned reasoning. `stack/val/0`: success in
+13 steps, 24,467 tokens; the first `done` was held, the model looked again, then said `done`. The other episodes are
+in its summary if the free plan's token limit let them finish.
+
 Seen twice: the model picks a cube, then tries to pick it again 4 times. Checked: every tool result was in its
 messages, so the harness did not lose anything.
 
@@ -95,9 +103,10 @@ this: `96ee7e4` → `a065d0a`, `0cf6d9c` → `cb17498`, `d2ac0cf` → `9350741`.
 
 ## Problems / open questions
 
-- **Settle before the pilot:** we don't send the model's earlier `reasoning` back between tool calls. Reasoning
-  models may expect it, and the repeated picks above could come from that. Check the provider docs, then compare
-  both ways on `val`. If we get this wrong, we measure our harness and not the model.
+- The Kaggle script was only tested with a fake Ollama server. Installing Ollama and downloading models on
+  Kaggle is untested until the owner's first run.
+- The rules can't detect `wrong_order`, `stale_belief` or `misread_instruction` yet. `tracelab label` prints
+  how many failures have no cause; those go to the LLM judge or to hand labels.
 - `latency_ms` includes the client's waiting time when Groq's token limit slows it down (seen: 0.5 s, then
   about 7 s per call). Do not report latency from the free tier.
 - An LLM run that is stopped early has no `summary.json` (it is written at the end). Its traces are safe.
@@ -115,7 +124,7 @@ this: `96ee7e4` → `a065d0a`, `0cf6d9c` → `cb17498`, `d2ac0cf` → `9350741`.
 |---|---|---|
 | API cost ($) | 0 (Groq free tier) | owner sets |
 | Groq requests | about 100 on 2026-12-21, about 32 on 2026-12-22 (gpt-oss-20b) | 100/day/model (free tier) |
-| GPU hours | 0 | not needed for TraceLab |
+| GPU hours | 0 | about 30 a week on Kaggle (free) |
 
 ## Session log
 
@@ -128,3 +137,6 @@ this: `96ee7e4` → `a065d0a`, `0cf6d9c` → `cb17498`, `d2ac0cf` → `9350741`.
   is now "fix it in the harness or in the model?". No code changed. Next: owner decisions D1–D4.
 - **2026-12-22 · Session 3:** Phase A built. The careful policy showed that the planned step budget (3x + 5)
   would have punished agents for checking their work, so it is now 4x + 10. Next: phase B.
+- **2026-12-22 · Session 3, part 2:** The owner has no budget, so models run on Kaggle and the laptop. Built the
+  phase B code. Found in Ollama's source code: 4k context by default on small GPUs, old messages dropped
+  silently. Runs now refuse to start in that case. Next: speed test by the owner.

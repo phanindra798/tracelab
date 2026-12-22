@@ -46,9 +46,7 @@ def sort_by_color(rng: random.Random, hard: bool) -> Candidate | None:
         for o in s.objects.values()
         if o.color == color
     ]
-    text = (
-        f"Put every {a} cube in the {_box(s, box_a)} and every {b} cube in the {_box(s, box_b)}."
-    )
+    text = f"Put every {a} cube in the {_box(s, box_a)} and every {b} cube in the {_box(s, box_b)}."
     return Candidate(s, goals, text)
 
 
@@ -172,9 +170,7 @@ def _describe(rng: random.Random, s: State, obj_id: str) -> str | None:
     else:
         pad = base_location(s, obj_id)
         on_pad = [
-            o
-            for o in s.objects
-            if base_location(s, o) == pad and enclosing_container(s, o) is None
+            o for o in s.objects if base_location(s, o) == pad and enclosing_container(s, o) is None
         ]
         if len(on_pad) == 1:
             options.append(f"the cube that starts on the {pretty(pad)}")  # type: ignore[arg-type]

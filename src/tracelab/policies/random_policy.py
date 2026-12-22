@@ -18,11 +18,12 @@ class RandomPolicy:
 
     def __init__(self, env: RobotEnv, seed: int = 0, done_p: float = 0.05) -> None:
         self.env = env
-        self.rng = random.Random(seed)
+        self.seed = seed
         self.done_p = done_p
 
     def reset(self, instruction: str) -> None:
-        pass
+        # Own dice per episode, so the order of episodes does not matter.
+        self.rng = random.Random(f"{self.env.task.task_id}:{self.seed}")
 
     def act(self, last_results: list[ToolResult]) -> PolicyOutput:
         obs = self.env.observation()  # agent-visible view only, never the true state
