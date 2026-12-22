@@ -1,0 +1,48 @@
+{
+  "n_episodes": 8,
+  "n_infra_errors": 2,
+  "infra_error_task_ids": [
+    "container_lid/train/3",
+    "container_lid/train/4"
+  ],
+  "success": 8,
+  "success_rate": 1.0,
+  "success_ci95": [
+    0.6755843804891231,
+    1.0
+  ],
+  "false_success_claims": 0,
+  "false_success_claim_rate": 0.0,
+  "false_success_claim_ci95": [
+    0.0,
+    0.3244156195108769
+  ],
+  "mean_steps_on_success": 5.25,
+  "mean_tokens": 3743.375,
+  "terminations": {
+    "done": 8
+  },
+  "tool_errors": {
+    "malformed_tool_call": 4
+  },
+  "by_family": {
+    "container_lid": {
+      "n": 3,
+      "success": 3,
+      "rate": 1.0,
+      "ci95": [
+        0.43849391955098227,
+        1.0
+      ]
+    },
+    "pick_place": {
+      "n": 5,
+      "success": 5,
+      "rate": 1.0,
+      "ci95": [
+        0.5655085052479191,
+        1.0
+      ]
+    }
+  }
+}

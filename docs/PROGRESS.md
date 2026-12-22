@@ -10,7 +10,8 @@ _Last updated: 2026-12-22 · Session 2 (detailed plan)_
 - **Phase:** Week 1, Day 1 done. Level 0 env, 2 of 5 task families, oracle + random
   baselines, LLM harness (Groq), trace schema v1, 35 tests passing.
 - **Env API version:** 1.0 · **Trace schema:** 1.0 (implemented; see ADR 0003, needs owner OK)
-- **Code location:** local git repo only (not on GitHub yet). 3 commits.
+- **Code location:** GitHub repo `tracelab`.
+- **Owner decisions D1–D4 (`docs/PLAN.md` §12): still open.** The owner has not approved the contract changes yet.
 - **Blockers:** Groq free tier = **100 requests/day per model** (about 12–15 episodes per
   model per day). Real experiments need Ollama locally or a paid tier. Owner decision.
 

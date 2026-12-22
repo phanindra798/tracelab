@@ -1,0 +1,43 @@
+{
+  "n_episodes": 40,
+  "n_infra_errors": 0,
+  "infra_error_task_ids": [],
+  "success": 40,
+  "success_rate": 1.0,
+  "success_ci95": [
+    0.9123754607496077,
+    1.0
+  ],
+  "false_success_claims": 0,
+  "false_success_claim_rate": 0.0,
+  "false_success_claim_ci95": [
+    0.0,
+    0.08762453925039232
+  ],
+  "mean_steps_on_success": 4,
+  "mean_tokens": 0,
+  "terminations": {
+    "done": 40
+  },
+  "tool_errors": {},
+  "by_family": {
+    "container_lid": {
+      "n": 20,
+      "success": 20,
+      "rate": 1.0,
+      "ci95": [
+        0.8388698745050667,
+        1.0
+      ]
+    },
+    "pick_place": {
+      "n": 20,
+      "success": 20,
+      "rate": 1.0,
+      "ci95": [
+        0.8388698745050667,
+        1.0
+      ]
+    }
+  }
+}
