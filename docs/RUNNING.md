@@ -14,8 +14,8 @@ Always start with the speed test. It plays 5–10 episodes and prints how many h
 1. New notebook. In the settings on the right: **Accelerator: GPU T4 x2**, **Internet: On**.
 2. Paste this into a cell and run it:
    ```
-   !git clone -q https://github.com/phanindra798/tracelab
-   !cd tracelab && python scripts/kaggle.py
+   !git clone -q https://github.com/phanindra798/tracelab /tmp/tracelab || git -C /tmp/tracelab pull -q
+   !cd /tmp/tracelab && python scripts/kaggle.py
    ```
 3. When it has finished, download `tracelab-results.zip` from the **Output** panel.
 4. Stop the session. Idle time also uses up the weekly GPU hours.

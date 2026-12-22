@@ -1,9 +1,6 @@
 """Run TraceLab on Kaggle's two T4 GPUs: one Ollama server and one model per GPU.
 
-In a Kaggle notebook (GPU T4 x2, Internet on), one cell (see docs/RUNNING.md):
-
-    !git clone -q https://github.com/phanindra798/tracelab
-    !cd tracelab && python scripts/kaggle.py
+In a Kaggle notebook (GPU T4 x2, Internet on), paste the cell from docs/RUNNING.md.
 
 It installs Ollama, downloads the models, runs the speed test, and writes everything to
 /kaggle/working/tracelab-results.zip. Uses only the standard library.
