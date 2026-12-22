@@ -280,3 +280,5 @@ tracelab/
 8. **Teach:** explain new concepts briefly.
 9. Keep secrets out of git (`.env`, `.gitignore`). Never print API keys.
 10. Prefer simple, readable code.
+11. Commit messages and pull requests: no co-author, session or "generated with" lines. The owner is the
+    only author.

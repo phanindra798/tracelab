@@ -32,11 +32,11 @@ _Last updated: 2026-12-22 · Session 3 (phase A, code of phase B)_
 | Date | What | Commit |
 |---|---|---|
 | 2026-12-21 | Project kit created (PROJECT.md, PROGRESS.md, prompts) | – |
-| 2026-12-21 | Level 0 SymbolicTabletop env, skills API v1.0, task generator (F1 pick_place, F4 container_lid), fixed split seeds | a065d0a |
-| 2026-12-21 | Oracle (ceiling) and random (floor) policies, LLM policy via OpenAI-compatible API | a065d0a |
-| 2026-12-21 | Harness, trace schema v1 + JSONL writer, Wilson CIs, CLI (`tasks`, `run`, `summarize`), tests | a065d0a |
-| 2026-12-21 | Provider-rejected tool calls recorded as `malformed_tool_call` (model failure) + retry | cb17498 |
-| 2026-12-22 | Phase A: problems P2–P12 fixed, families F2/F3/F5, fault injection, careful policy, `--config`/`--tasks`/`--repeats` | c5ab6fc |
+| 2026-12-21 | Level 0 SymbolicTabletop env, skills API v1.0, task generator (F1 pick_place, F4 container_lid), fixed split seeds | 20bb00c |
+| 2026-12-21 | Oracle (ceiling) and random (floor) policies, LLM policy via OpenAI-compatible API | 20bb00c |
+| 2026-12-21 | Harness, trace schema v1 + JSONL writer, Wilson CIs, CLI (`tasks`, `run`, `summarize`), tests | 20bb00c |
+| 2026-12-21 | Provider-rejected tool calls recorded as `malformed_tool_call` (model failure) + retry | 985bf10 |
+| 2026-12-22 | Phase A: problems P2–P12 fixed, families F2/F3/F5, fault injection, careful policy, `--config`/`--tasks`/`--repeats` | 2cc4e73 |
 | 2026-12-22 | Phase B code: `verify`/`nudge`/`reflect`, replay, rule labeler, recovery rate, paired comparison, `--workers`, `--resume`, `--max-minutes`, Kaggle script, speed test | (see git log) |
 | 2026-12-22 | Detailed plan v2: sharper question, 12 design problems found, sample sizes, cost, related work | (see git log) |
 | 2026-12-21 | Infrastructure errors excluded from rates; account ids redacted from traces | (see git log) |
@@ -62,7 +62,7 @@ conclusions.
 | 20261221-random-baseline | baseline | random | 40 | 1/40 = 2% (0–13%) | 34/40 false success claims |
 | 20261221-143828-llm-openai-gpt-oss-20b | smoke test | gpt-oss-20b (Groq) | 8 valid (+2 rate-limited, excluded) | 8/8 = 100% (68–100%) | 4 malformed tool calls, all recovered after one retry |
 
-**Phase A baselines (2026-12-22, commit c5ab6fc).** 200 `val` tasks x 2 repeats, 40 tasks per family. The two
+**Phase A baselines (2026-12-22, commit 2cc4e73).** 200 `val` tasks x 2 repeats, 40 tasks per family. The two
 repeats share a task, so these 95% CIs are a little too narrow. With no faults the repeats of the oracle and
 careful policies are identical.
 
@@ -99,8 +99,9 @@ messages, so the harness did not lose anything.
 the task. Without the retry, those episodes would end without a success claim. Worth
 measuring properly across models in Week 2: "malformed tool call rate" may be a real metric.
 
-**Commit ids:** the git history was rewritten on 2026-12-22, so ids stored in the Day 1 runs map like
-this: `96ee7e4` → `a065d0a`, `0cf6d9c` → `cb17498`, `d2ac0cf` → `9350741`. The code is identical.
+**Commit ids:** commit messages were rewritten twice on 2026-12-22, which changes the ids but not the code.
+Ids stored in runs map like this: `96ee7e4` → `20bb00c`, `0cf6d9c` → `985bf10`, `d2ac0cf` → `01c0aa0`,
+`c5ab6fc` → `2cc4e73`, `92b2600` → `0f18967`, `3d85f3d` → `25f41ae` (first Kaggle speed test).
 
 ## Problems / open questions
 
