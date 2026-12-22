@@ -28,10 +28,10 @@ _Last updated: 2026-12-22 · Session 2 (detailed plan)_
 | Date | What | Commit |
 |---|---|---|
 | 2026-12-21 | Project kit created (PROJECT.md, PROGRESS.md, prompts) | – |
-| 2026-12-21 | Level 0 SymbolicTabletop env, skills API v1.0, task generator (F1 pick_place, F4 container_lid), fixed split seeds | 96ee7e4 |
-| 2026-12-21 | Oracle (ceiling) and random (floor) policies, LLM policy via OpenAI-compatible API | 96ee7e4 |
-| 2026-12-21 | Harness, trace schema v1 + JSONL writer, Wilson CIs, CLI (`tasks`, `run`, `summarize`), tests | 96ee7e4 |
-| 2026-12-21 | Provider-rejected tool calls recorded as `malformed_tool_call` (model failure) + retry | 0cf6d9c |
+| 2026-12-21 | Level 0 SymbolicTabletop env, skills API v1.0, task generator (F1 pick_place, F4 container_lid), fixed split seeds | a065d0a |
+| 2026-12-21 | Oracle (ceiling) and random (floor) policies, LLM policy via OpenAI-compatible API | a065d0a |
+| 2026-12-21 | Harness, trace schema v1 + JSONL writer, Wilson CIs, CLI (`tasks`, `run`, `summarize`), tests | a065d0a |
+| 2026-12-21 | Provider-rejected tool calls recorded as `malformed_tool_call` (model failure) + retry | cb17498 |
 | 2026-12-22 | Detailed plan v2: sharper question, 12 design problems found, sample sizes, cost, related work | (see git log) |
 | 2026-12-21 | Infrastructure errors excluded from rates; account ids redacted from traces | (see git log) |
 
@@ -58,6 +58,9 @@ conclusions.
 `done` call (`done<|channel|>commentary`, a leaked formatting token) right after finishing
 the task. Without the retry, those episodes would end without a success claim. Worth
 measuring properly across models in Week 2: "malformed tool call rate" may be a real metric.
+
+**Commit ids:** the git history was rewritten on 2026-12-22, so ids stored in the Day 1 runs map like
+this: `96ee7e4` → `a065d0a`, `0cf6d9c` → `cb17498`, `d2ac0cf` → `9350741`. The code is identical.
 
 ## Problems / open questions
 
