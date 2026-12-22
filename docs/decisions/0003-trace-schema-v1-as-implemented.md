@@ -1,6 +1,6 @@
-# 0003 — Trace schema v1 as implemented (needs owner OK)
+# 0003 — Trace schema v1 as implemented
 
-**Status:** proposed · 2026-12-21
+**Status:** accepted 2026-12-22, extended by ADR 0004
 
 The code in `src/tracelab/traces/schema.py` follows PROJECT.md §8, with these additions and
 clarifications. All are additive. No release has happened yet, so nothing is broken.
@@ -16,5 +16,5 @@ clarifications. All are additive. No release has happened yet, so nothing is bro
 | `labels.labeler` adds `"none"` (default) | Before the failure labeler exists |
 | `ToolResult.data` (optional) | `observe` returns the observation here |
 
-Open question for the owner: also store the model's separate reasoning text (gpt-oss
+Answered in ADR 0004 (yes): also store the model's separate reasoning text (gpt-oss
 returns it)? That would be one more optional field.

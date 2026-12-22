@@ -1,0 +1,82 @@
+{
+  "n_episodes": 400,
+  "n_infra_errors": 0,
+  "infra_error_task_ids": [],
+  "success": 3,
+  "success_rate": 0.0075,
+  "success_ci95": [
+    0.0025538429629852373,
+    0.02181610802770022
+  ],
+  "false_success_claims": 312,
+  "false_success_claim_rate": 0.78,
+  "false_success_claim_ci95": [
+    0.7368461708224374,
+    0.8178267504417416
+  ],
+  "give_ups": 0,
+  "mean_faults": 2.3025,
+  "mean_steps_on_success": 15,
+  "mean_tokens": 0,
+  "terminations": {
+    "done": 315,
+    "max_steps": 85
+  },
+  "tool_errors": {
+    "gripper_full": 728,
+    "already_closed": 542,
+    "object_blocked": 463,
+    "timeout": 369,
+    "already_open": 347,
+    "invalid_args": 114,
+    "container_closed": 88,
+    "target_occupied": 67
+  },
+  "by_family": {
+    "container_lid": {
+      "n": 80,
+      "success": 1,
+      "rate": 0.0125,
+      "ci95": [
+        0.002209918618306224,
+        0.06746432423965451
+      ]
+    },
+    "multi_step": {
+      "n": 80,
+      "success": 0,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.0458197362645751
+      ]
+    },
+    "pick_place": {
+      "n": 80,
+      "success": 2,
+      "rate": 0.025,
+      "ci95": [
+        0.006882748898125228,
+        0.08664600055322111
+      ]
+    },
+    "sort_by_color": {
+      "n": 80,
+      "success": 0,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.0458197362645751
+      ]
+    },
+    "stack": {
+      "n": 80,
+      "success": 0,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.0458197362645751
+      ]
+    }
+  }
+}

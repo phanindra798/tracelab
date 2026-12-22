@@ -3,25 +3,27 @@
 > Living status file. The AI reads this at the start of every session and after any
 > compaction, and updates it at the end of every work block.
 
-_Last updated: 2026-12-22 · Session 2 (detailed plan)_
+_Last updated: 2026-12-22 · Session 3 (phase A)_
 
 ## Current status
 
-- **Phase:** Week 1, Day 1 done. Level 0 env, 2 of 5 task families, oracle + random
-  baselines, LLM harness (Groq), trace schema v1, 35 tests passing.
-- **Env API version:** 1.0 · **Trace schema:** 1.0 (implemented; see ADR 0003, needs owner OK)
+- **Phase A (fix the base) is done.** Next is phase B (harness variants, labeler, pilot).
+- 5 task families, 4 splits, 4 fault types, 3 scripted baselines, LLM harness, 85 tests passing.
+- **Env API version:** 1.1 · **Trace schema:** 1.1 (ADR 0004)
 - **Code location:** GitHub repo `tracelab`.
-- **Owner decisions D1–D4 (`docs/PLAN.md` §12): still open.** The owner has not approved the contract changes yet.
-- **Blockers:** Groq free tier = **100 requests/day per model** (about 12–15 episodes per
-  model per day). Real experiments need Ollama locally or a paid tier. Owner decision.
+- **Blockers for the main experiments:** Groq free tier = 100 requests/day per model. Harder tasks need
+  about 10–20 requests each, so that is only 5–10 episodes per day. The pilot (100 episodes) and
+  everything after it need the paid tier or another provider (owner decision D2).
 
 ## Next steps (do these next, in order)
 
-**`docs/PLAN.md` is the detailed plan (proposed, needs owner OK).** It replaces the older list here.
+`docs/PLAN.md` is the detailed plan (approved 2026-12-22).
 
-1. **Owner:** answer decisions D1–D4 in `docs/PLAN.md` §12.
-2. Phase A: fix problems P2–P12, add families F2, F3, F5 and harder tasks.
-3. Phase B: faults, harness variants, rule labeler, pilot.
+1. **Owner:** D2 model access and budget, D4 hours per week, and a look at the three * items in ADR 0004.
+2. Phase B: settle the `reasoning` question (see Problems), as it changes every LLM result.
+3. Phase B: `verify`, `nudge` and `reflect` harnesses (PLAN §5), with tests on scripted policies.
+4. Phase B: rule-based labeler for `ending` and `causes`, recovery rate, paired tests (PLAN §6).
+5. Phase B: pilot (100 `val` episodes), check the gate in PLAN §7, measure real cost, freeze.
 
 ## Done log
 
@@ -32,6 +34,7 @@ _Last updated: 2026-12-22 · Session 2 (detailed plan)_
 | 2026-12-21 | Oracle (ceiling) and random (floor) policies, LLM policy via OpenAI-compatible API | a065d0a |
 | 2026-12-21 | Harness, trace schema v1 + JSONL writer, Wilson CIs, CLI (`tasks`, `run`, `summarize`), tests | a065d0a |
 | 2026-12-21 | Provider-rejected tool calls recorded as `malformed_tool_call` (model failure) + retry | cb17498 |
+| 2026-12-22 | Phase A: problems P2–P12 fixed, families F2/F3/F5, fault injection, careful policy, `--config`/`--tasks`/`--repeats` | c5ab6fc |
 | 2026-12-22 | Detailed plan v2: sharper question, 12 design problems found, sample sizes, cost, related work | (see git log) |
 | 2026-12-21 | Infrastructure errors excluded from rates; account ids redacted from traces | (see git log) |
 
@@ -41,7 +44,8 @@ _Last updated: 2026-12-22 · Session 2 (detailed plan)_
 |---|---|---|
 | 0001 | Build on Level 0 (symbolic) first, Level 1 (physics) later behind the same `RobotEnv` API | Fast iteration on a laptop; swappable envs |
 | 0002 | Model output failures (malformed/no tool call) are recorded as steps and count against the model; infrastructure errors (rate limits, outages) are excluded from rates and rerun | Otherwise numbers mix model quality with API reliability |
-| 0003 | Trace schema v1 as implemented (small additions to the PROJECT.md draft) | Needed for honest analysis; awaiting owner OK |
+| 0003 | Trace schema v1 as implemented (small additions to the PROJECT.md draft) | Needed for honest analysis |
+| 0004 | Env API 1.1 and schema 1.1: `give_up`, silent failures, `turn`, `reasoning`, clean splits, step budget 4x + 10 | Protects the main metric and the DistillLab data |
 
 ## Results (every number needs a run_id)
 
@@ -54,6 +58,33 @@ conclusions.
 | 20261221-random-baseline | baseline | random | 40 | 1/40 = 2% (0–13%) | 34/40 false success claims |
 | 20261221-143828-llm-openai-gpt-oss-20b | smoke test | gpt-oss-20b (Groq) | 8 valid (+2 rate-limited, excluded) | 8/8 = 100% (68–100%) | 4 malformed tool calls, all recovered after one retry |
 
+**Phase A baselines (2026-12-22, commit c5ab6fc).** 200 `val` tasks x 2 repeats, 40 tasks per family. The two
+repeats share a task, so these 95% CIs are a little too narrow. With no faults the repeats of the oracle and
+careful policies are identical.
+
+| run_id | Policy | Faults | Success (95% CI) | False claims | Faults per episode |
+|---|---|---|---|---|---|
+| 20261222-oracle-none | oracle | none | 400/400 (99–100%) | 0 | 0 |
+| 20261222-oracle-high | oracle | high | 400/400 (99–100%) | 0 | 2.0 |
+| 20261222-careful-none | careful | none | 400/400 (99–100%) | 0 | 0 |
+| 20261222-careful-high | careful | high | 397/400 (98–100%) | 0 | 3.9 |
+| 20261222-random-none | random | none | 5/400 (1–3%) | 314 | 0 |
+| 20261222-random-high | random | high | 3/400 (0–2%) | 312 | 2.3 |
+
+Meaning: under these faults the tasks are still solvable from observations alone, without one false claim.
+
+**LLM smoke test (2026-12-22, gpt-oss-20b, `high` faults, 3 `val` tasks).** Checks the pipeline only; 3 episodes
+say nothing about the model.
+
+| run_id | Task | Result |
+|---|---|---|
+| 20261222-smoke-gpt-oss-20b-high | pick_place/val/0 | success, 17 steps, 24,078 tokens (run stopped after 1 of 3 by a time limit) |
+| 20261222-smoke2-gpt-oss-20b-high | stack/val/0 | success, 12 steps, 16,532 tokens |
+| 20261222-smoke2-gpt-oss-20b-high | container_lid/val/0 | `give_up` after one look: "No red cube present" (it was in a closed box) |
+
+Seen twice: the model picks a cube, then tries to pick it again 4 times. Checked: every tool result was in its
+messages, so the harness did not lose anything.
+
 **Early observation (not yet a finding, n is tiny):** gpt-oss-20b often emits a malformed
 `done` call (`done<|channel|>commentary`, a leaked formatting token) right after finishing
 the task. Without the retry, those episodes would end without a success claim. Worth
@@ -64,9 +95,12 @@ this: `96ee7e4` → `a065d0a`, `0cf6d9c` → `cb17498`, `d2ac0cf` → `9350741`.
 
 ## Problems / open questions
 
-- **Train/test copies:** with 5,000 train tasks, 53/200 `pick_place` and 9/200 `container_lid` test
-  tasks are exact copies. The comment in `tasks/splits.yaml` that this can't happen is wrong. Fix = P2.
-- **`done` is the only way to end an episode,** so honest failure counts as a false claim. Fix = P3.
+- **Settle before the pilot:** we don't send the model's earlier `reasoning` back between tool calls. Reasoning
+  models may expect it, and the repeated picks above could come from that. Check the provider docs, then compare
+  both ways on `val`. If we get this wrong, we measure our harness and not the model.
+- `latency_ms` includes the client's waiting time when Groq's token limit slows it down (seen: 0.5 s, then
+  about 7 s per call). Do not report latency from the free tier.
+- An LLM run that is stopped early has no `summary.json` (it is written at the end). Its traces are safe.
 
 - Groq free tier: 100 requests/day per model. Plan experiments around it, or change provider.
 - An earlier gpt-oss-20b run (made before the malformed-call fix) was deleted from `results/`
@@ -74,14 +108,13 @@ this: `96ee7e4` → `a065d0a`, `0cf6d9c` → `cb17498`, `d2ac0cf` → `9350741`.
   5 episodes ended in errors that were mostly provider-rejected tool calls. That led to ADR 0002.
   From now on: never delete runs; mark superseded runs in this table instead.
 - Which physics option for Level 1: MuJoCo + Menagerie arm, or robosuite? (1-day spike in W2)
-- Store the model's reasoning text in traces? (gpt-oss returns it separately; useful for analysis)
 
 ## Budget
 
 | Item | Used | Limit |
 |---|---|---|
 | API cost ($) | 0 (Groq free tier) | owner sets |
-| Groq requests | about 100 for gpt-oss-20b today (daily cap reached) | 100/day/model (free tier) |
+| Groq requests | about 100 on 2026-12-21, about 32 on 2026-12-22 (gpt-oss-20b) | 100/day/model (free tier) |
 | GPU hours | 0 | not needed for TraceLab |
 
 ## Session log
@@ -93,3 +126,5 @@ this: `96ee7e4` → `a065d0a`, `0cf6d9c` → `cb17498`, `d2ac0cf` → `9350741`.
   Next: owner steps 1–3, then steps 4–7.
 - **2026-12-22 · Session 2:** Checked the plan before coding. Similar papers exist, so the main question
   is now "fix it in the harness or in the model?". No code changed. Next: owner decisions D1–D4.
+- **2026-12-22 · Session 3:** Phase A built. The careful policy showed that the planned step budget (3x + 5)
+  would have punished agents for checking their work, so it is now 4x + 10. Next: phase B.

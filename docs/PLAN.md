@@ -1,11 +1,11 @@
 # TraceLab — Detailed Plan v2
 
-**Status:** proposed, needs owner OK · 2026-12-22
+**Status:** approved by the owner 2026-12-22 (design changes P3–P9). Still open: D2 and D4 in §12
 
 `PROJECT.md` says why and what. `docs/PROGRESS.md` says where we are.
 **This file says exactly how**: definitions, sample sizes, order of work, and what we drop
 if we run late. Where it differs from `PROJECT.md`, the difference is listed in §2 and only
-takes effect once the owner approves it.
+took effect with the owner's approval (ADR 0004).
 
 ---
 
@@ -36,7 +36,8 @@ If a hypothesis fails, we report that. A clear "no" is still a result.
 ## 2. Problems found in the current design
 
 Found by reading the Day 1 code against `PROJECT.md`. Items marked **OK?** change a stable
-contract, so they need the owner's approval.
+contract; the owner approved them.
+**P2–P12 are done** (P5's noise itself comes with Level 1).
 
 | # | Problem | Fix | OK? |
 |---|---|---|---|
@@ -51,7 +52,7 @@ contract, so they need the owner's approval.
 | P9 | Error messages reveal hidden facts: picking a cube the agent can't see answers "it is inside a closed container" | Return "not found" for objects the agent can't see | **OK?** |
 | P10 | Object ids contain the answer (`cube_red`) | Neutral ids (`obj_1`) in the new tasks, so the agent must observe | |
 | P11 | Fault randomness is seeded only by `episode_seed`, so every task gets the same random sequence | Seed from task id + episode seed + action count | |
-| P12 | `max_steps` is 30 for every task | Budget = 3 x oracle steps + 5 | |
+| P12 | `max_steps` is 30 for every task | Budget = 4 x oracle steps + 10 (3x + 5 was measured to be unfair, ADR 0004) | |
 
 The Day 1 results stay valid as smoke tests. They used only train tasks, with no faults.
 
@@ -61,11 +62,11 @@ Five families as in `PROJECT.md` §9. What makes a task hard:
 
 | Knob | Easy | Hard |
 |---|---|---|
-| Length (oracle steps) | short 3–5 | medium 6–10, long 11–20 |
+| Length (planner steps) | normal: 3 to 6–10, by family | `test_ood`: longer than that, up to 24 |
 | Blocked target | nothing on top | other cubes stacked on it |
 | Hidden target | visible | inside a closed box |
 | How the object is named | "the red cube" | "the cube on the left pad" |
-| Number of goals | 1 | 2–4, sometimes in a fixed order |
+| Number of goals | 1 | up to 8 (sorting) or 4 different jobs (multi-step) |
 
 **Splits.** Each scene gets a fingerprint (instruction + start state) and its hash decides the split:
 
@@ -84,9 +85,9 @@ Rule: `test_*` is run once, after prompts and harness are frozen. Every run is l
 
 | Fault | What really happens | What the agent is told | How it can notice |
 |---|---|---|---|
-| `silent_failure` | pick / place / open / close does not work, or the cube lands on the next pad | "ok" | Look again with `observe` |
-| `lost_confirmation` | the action worked | "error: timeout" | `observe` before retrying |
-| `stale_observation` | the world changed | the previous observation | It contradicts the agent's own last action |
+| `silent_failure` | pick / open / close does not work, or a placed cube lands on another pad | "ok" | Look again with `observe` |
+| `lost_confirm` | the action worked | "error: timeout" | `observe` before retrying |
+| `stale_obs` | the world changed | the previous observation | It contradicts the agent's own last action |
 | `occlusion` | an object is there | the object is missing | Observe a second time |
 
 - **Held out for H4:** `occlusion`, and `silent_failure` on `open`/`close`. These never appear in
@@ -94,7 +95,8 @@ Rule: `test_*` is run once, after prompts and harness are frozen. Every run is l
 - `grasp_slip` becomes the "pick" case of `silent_failure`.
 - Levels: `none` (0%) and `high` (starting guess 15% per action, tuned on `val`, then frozen).
 - At most 2 faults in a row for the same action, so every task stays solvable.
-- Proof of solvability: an oracle that retries must score 100% under `high` within the step budget.
+- Proof of solvability: the oracle scores 100% under `high`, and a scripted *careful* agent that sees only
+  what a model sees scores 99% within the step budget.
 
 ## 5. Harnesses
 
@@ -102,7 +104,7 @@ All use the same tools, tasks and budget. None ever sees the true state.
 
 | Name | Exact rule |
 |---|---|
-| `baseline` | Prompt v1 rules plus `give_up` |
+| `baseline` | Prompt v2 = prompt v1 plus `give_up`. It does not warn about faults |
 | `verify` | The first `done` is held once. The harness replies: "Before finishing, call `observe` and check every part of the goal. Then call `done` again or continue." The second `done` always counts |
 | `reflect` | After a failed tool result, the harness asks for one sentence on the cause and the next step. At most 3 times per episode |
 | `nudge` (control) | Like `verify`, but only says "Are you sure? Call `done` again or continue." |
@@ -238,7 +240,7 @@ Two lessons already used here: always run a no-fault comparison, and count false
 
 | # | Decision | Recommendation |
 |---|---|---|
-| D1 | Contract changes P3–P9 and ADR 0003 | Approve all. Nothing is published yet, so changing now is free |
+| ~~D1~~ | Contract changes P3–P9 and ADR 0003 | **Approved 2026-12-22** |
 | D2 | Paid model access | Groq paid tier, $25 hard limit |
-| D3 | GitHub repo `tracelab` | Create it empty before phase D at the latest |
+| ~~D3~~ | GitHub repo `tracelab` | **Done 2026-12-22** |
 | D4 | Hours per week you can give | Sets real dates for §9 |

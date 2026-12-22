@@ -43,11 +43,8 @@ is not done. Teams need:
 - **RQ4:** How well does performance generalize to held-out layouts and longer task horizons?
 - **RQ5:** Do results on the fast symbolic env (Level 0) transfer to the physics env (Level 1)?
 
-Hypotheses (test them; they may be wrong — report honestly either way):
-
-- **H1:** The most common failure of current models is a **false success claim** (premature `done`), not grasp or planning errors.
-- **H2:** An explicit verify step greatly reduces false success claims at a moderate token cost.
-- **H3:** Success drops sharply with horizon length; **recovery after faults**, not initial planning, is the bottleneck.
+The hypotheses and how each is tested are in `docs/PLAN.md` §1. The main question: when an action
+silently fails, is a false "done" better fixed in the harness or by training the model?
 
 ## 5. Scope
 
@@ -105,13 +102,17 @@ Tools exposed to the LLM (JSON schemas, tool calling):
 | `open` | `container_id` | Open a lid |
 | `close` | `container_id` | Close a lid |
 | `done` | `summary` | Agent claims the task is complete; ends the episode |
+| `give_up` | `reason` | Agent stops without claiming success; ends the episode |
 
 `ToolResult = {ok: bool, message: str, error_code: str | null}`
 
-Versioning: `env_api_version = "1.0"`. Any breaking change needs a version bump,
+Versioning: `env_api_version = "1.1"` (ADR 0004). Any breaking change needs a version bump,
 an ADR in `docs/decisions/`, a note in PROGRESS, and the owner's approval.
 
-## 8. Trace schema v1 — STABLE CONTRACT
+## 8. Trace schema — STABLE CONTRACT
+
+Current version: **1.1**. The code in `traces/schema.py` is the exact definition; ADRs 0003 and 0004
+list what changed since this first draft of 1.0.
 
 One JSON object per episode (JSONL), exportable to Parquet. Define it with Pydantic
 in `src/tracelab/traces/schema.py` and validate every written trace.
@@ -156,22 +157,23 @@ in `src/tracelab/traces/schema.py` and validate every written trace.
 | F4 | `container_lid` | Open the box, put the cube inside, close the lid |
 | F5 | `multi_step` | Combinations of the above, 6–12 steps |
 
-Splits: `train` / `val` / `test`. **Test = unseen layouts + unseen object combinations +
-longer horizons.** Never tune prompts or harness on test. Fixed seeds per split live in
-`tasks/splits.yaml`. Every task must be solvable — the scripted oracle (§12) must solve 100%.
+Splits: `train` / `val` / `test_iid` / `test_ood`, chosen by a hash of the scene, so no task is in
+two splits. **`test_ood` = held-out object combinations + longer tasks.** Never tune prompts or
+harness on a test split. The rules are in `tasks/generator.py`. Every task must be solvable — the
+scripted oracle (§12) must solve 100%.
 
 ## 10. Fault injection
 
 | Fault | Meaning |
 |---|---|
-| `grasp_slip` | pick looks fine (or fails) but the object is not actually held |
-| `stale_observation` | observe returns the previous state |
-| `position_noise` | observed positions have noise |
-| `lost_confirmation` | action succeeded but the result says error/timeout |
+| `silent_failure` | the tool reports ok, but the action did not work (or a placed cube landed elsewhere) |
+| `lost_confirm` | the action worked, but the result says timeout |
+| `stale_obs` | `observe` returns the previous picture |
 | `occlusion` | an object is missing from the observation |
+| position noise | Level 1 (physics) only |
 
-Each fault has a probability. Levels: `none` / `low` / `high`. Faults are seeded and
-recorded per step in the trace (`fault_injected`).
+Levels: `none` / `high`, plus `train_high` for DistillLab training data. Faults are seeded and
+recorded per step in the trace (`fault_injected`). Details: `docs/PLAN.md` §4.
 
 ## 11. Failure taxonomy v1
 
@@ -224,17 +226,16 @@ and a summary row in `docs/PROGRESS.md`.
 tracelab/
   PROJECT.md  README.md  pyproject.toml  .env.example  .gitignore
   src/tracelab/
-    envs/       base.py  symbolic.py  mujoco_env.py
-    tasks/      families.py  generator.py
+    envs/       base.py  dynamics.py  symbolic.py  mujoco_env.py
+    tasks/      families.py  generator.py  planner.py
     skills/     schemas.py
     faults/     injector.py
     harness/    agent.py  llm_client.py  prompts/
-    policies/   random_policy.py  oracle.py
+    policies/   random_policy.py  oracle.py  careful.py
     traces/     schema.py  writer.py  store.py
     analysis/   predicates.py  classify.py  metrics.py  stats.py
     dashboard/  app.py
     cli.py
-  tasks/splits.yaml
   experiments/            (one YAML per experiment)
   results/                (gitignored except small summaries)
   tests/
