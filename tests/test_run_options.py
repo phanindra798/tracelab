@@ -148,7 +148,7 @@ def test_ollama_run_saves_model_info_and_prints_speed(tmp_path, ollama, capsys):
     assert config["model_info"]["context_length"] == 16384
     assert config["model_info"]["gpu_share"] == 0.8
     assert ollama.requests[-1]["reasoning_effort"] == "none"
-    assert "4500 episodes" in capsys.readouterr().out
+    assert "4650 episodes" in capsys.readouterr().out
 
 
 def test_ollama_with_a_small_context_is_refused(tmp_path, ollama, monkeypatch):

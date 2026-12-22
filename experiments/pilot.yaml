@@ -1,0 +1,7 @@
+# Pilot: is the difficulty right? (docs/PLAN.md §7). Started by: python scripts/kaggle.py --plan pilot
+policy: llm
+provider: ollama
+harness: baseline
+split: val
+n: 5              # 5 tasks per family = 25 episodes per setup
+max_minutes: 60

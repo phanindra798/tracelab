@@ -1,0 +1,28 @@
+{
+  "families": "pick_place,sort_by_color,stack,container_lid,multi_step",
+  "split": "val",
+  "n": 2,
+  "tasks": null,
+  "config": "experiments/speed_test.yaml",
+  "policy": "llm",
+  "faults": "high",
+  "harness": "baseline",
+  "repeats": 1,
+  "provider": "ollama",
+  "model": "qwen3.5:9b",
+  "temperature": 0.0,
+  "reasoning_effort": null,
+  "episode_seed": 0,
+  "max_steps": null,
+  "workers": 4,
+  "max_minutes": 20.0,
+  "out_dir": "/kaggle/working/tracelab-results",
+  "run_id": "20261222-1107-speed-kaggle-qwen3.5-9b-think",
+  "git_commit": "3d85f3d",
+  "model_info": {
+    "context_length": 16384,
+    "gpu_share": 1.0,
+    "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+    "quantization": "Q4_K_M"
+  }
+}

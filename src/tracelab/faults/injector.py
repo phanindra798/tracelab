@@ -30,6 +30,10 @@ FAULT_LEVELS: dict[str, Faults] = {
     "none": Faults(),
     # Starting guess; tuned once on `val` in the pilot, then frozen.
     "high": Faults(silent_fail_p=0.15, lost_confirm_p=0.15, stale_obs_p=0.15, occlusion_p=0.15),
+    # Candidate for the pilot. Still fair: the careful policy finishes 97-99% in time.
+    "very_high": Faults(
+        silent_fail_p=0.25, lost_confirm_p=0.25, stale_obs_p=0.25, occlusion_p=0.25
+    ),
     # For DistillLab training data: leaves out occlusion and silent lid failures (H4).
     "train_high": Faults(
         silent_fail_p=0.15,

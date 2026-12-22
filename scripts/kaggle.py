@@ -2,8 +2,8 @@
 
 In a Kaggle notebook (GPU T4 x2, Internet on), paste the cell from docs/RUNNING.md.
 
-It installs Ollama, downloads the models, runs the speed test, and writes everything to
-/kaggle/working/tracelab-results.zip. Uses only the standard library.
+It installs Ollama, downloads the models, runs a plan (speed or pilot), and writes everything
+to /kaggle/working/tracelab-<plan>.zip. Uses only the standard library.
 """
 
 from __future__ import annotations
@@ -59,15 +59,37 @@ def start_server(gpu: int, log_dir: Path) -> subprocess.Popen:
     raise SystemExit(f"Ollama did not start on GPU {gpu}; see {log.name}")
 
 
-def run_job(gpu: int, model: str, thinking: str, args, out_dir: Path) -> None:
-    label = f"{model.replace(':', '-')}-{'think' if thinking == 'on' else 'nothink'}"
-    run_id = f"{datetime.now():%Y%m%d-%H%M}-speed-kaggle-{label}"
-    cmd = ["uv", "run", "--no-sync", "tracelab", "run", "--config", "experiments/speed_test.yaml"]
-    cmd += ["--model", model, "--n", str(args.n), "--workers", str(WORKERS), "--run-id", run_id]
-    cmd += ["--max-minutes", str(args.max_minutes), "--out-dir", str(out_dir)]
+# (thinking, faults) for each model, in this order.
+PLANS = {
+    "speed": [("on", "high"), ("off", "high")],
+    "pilot": [
+        ("on", "high"),
+        ("on", "very_high"),
+        ("off", "high"),
+        ("off", "very_high"),
+        ("on", "none"),
+    ],
+}
+
+
+def run_queue(gpu: int, model: str, args, out_dir: Path) -> None:
+    for thinking, faults in PLANS[args.plan]:
+        run_job(gpu, model, thinking, faults, args, out_dir)
+
+
+def run_job(gpu: int, model: str, thinking: str, faults: str, args, out_dir: Path) -> None:
+    label = f"{model.replace(':', '-')}-{'think' if thinking == 'on' else 'nothink'}-{faults}"
+    run_id = f"{datetime.now():%Y%m%d-%H%M}-{args.plan}-kaggle-{label}"
+    config = "pilot.yaml" if args.plan == "pilot" else "speed_test.yaml"
+    cmd = ["uv", "run", "--no-sync", "tracelab", "run", "--config", f"experiments/{config}"]
+    cmd += ["--model", model, "--faults", faults, "--workers", str(WORKERS)]
+    cmd += ["--run-id", run_id, "--out-dir", str(out_dir)]
+    if args.n:
+        cmd += ["--n", str(args.n)]
     if thinking == "off":
         cmd += ["--reasoning-effort", "none"]
     env = os.environ | {"OLLAMA_BASE_URL": f"http://127.0.0.1:{FIRST_PORT + gpu}/v1"}
+    print(f"[{label}] started {datetime.now():%H:%M}", flush=True)
     p = subprocess.Popen(
         cmd, cwd=REPO, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
     )
@@ -80,10 +102,9 @@ def run_job(gpu: int, model: str, thinking: str, args, out_dir: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--plan", choices=sorted(PLANS), default="speed")
     parser.add_argument("--models", default="qwen3.5:4b,qwen3.5:9b", help="One per GPU.")
-    parser.add_argument("--thinking", default="on,off", help="Settings to test, one after another.")
-    parser.add_argument("--n", type=int, default=2, help="Tasks per family (5 families).")
-    parser.add_argument("--max-minutes", type=float, default=20, help="Per model and setting.")
+    parser.add_argument("--n", type=int, default=None, help="Tasks per family (5 families).")
     parser.add_argument("--work-dir", default="/kaggle/working")
     parser.add_argument("--skip-install", action="store_true")
     args = parser.parse_args()
@@ -102,20 +123,19 @@ def main() -> None:
             subprocess.run(
                 ["ollama", "pull", model], env=env, check=True, stderr=subprocess.DEVNULL
             )
-        for thinking in args.thinking.split(","):
-            jobs = [
-                threading.Thread(target=run_job, args=(gpu, model, thinking, args, out_dir))
-                for gpu, model in enumerate(models)
-            ]
-            for j in jobs:
-                j.start()
-            for j in jobs:
-                j.join()
+        queues = [
+            threading.Thread(target=run_queue, args=(gpu, model, args, out_dir))
+            for gpu, model in enumerate(models)
+        ]
+        for q in queues:
+            q.start()
+        for q in queues:
+            q.join()
     finally:
         for s in servers:
             s.terminate()
         # Also after a failure: the traces so far and the server logs are useful.
-        archive = shutil.make_archive(str(work / "tracelab-results"), "zip", out_dir)
+        archive = shutil.make_archive(str(work / f"tracelab-{args.plan}"), "zip", out_dir)
         print(f"\nResults: {archive}", flush=True)
 
 

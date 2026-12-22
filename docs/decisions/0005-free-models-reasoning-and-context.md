@@ -23,4 +23,4 @@ needs the owner's OK · 2026-12-22
 - LLM runs from before this change (2026-12-21, and the first two smoke runs of 2026-12-22) are not
   comparable with later ones.
 - The random policy now rolls its own dice per episode, so parallel runs are repeatable. The two random
-  baselines of 2026-12-22 can be repeated exactly only from commit 2cc4e73.
+  baselines of 2026-12-22 can be repeated exactly only from commit e650450.

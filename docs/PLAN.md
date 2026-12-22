@@ -145,14 +145,14 @@ small, we add tasks, not claims. Family-level numbers are exploratory.
 
 | Id | Question | Setups | Episodes |
 |---|---|---|---|
-| Pilot | Is difficulty right? | 2 models x none/high x 25 `val` tasks | 100 |
+| Pilot | Is difficulty right? Thinking on or off? | 2 models x 5 setups x 25 `val` tasks: thinking on with none/high/very_high, thinking off with high/very_high | 250 |
 | E1 | How often do models claim false success? (H1) | 3 models x baseline x none/high | 1,800 |
 | E2 | Does checking help? | 3 models x verify x high | 900 |
 | E2b | Looking, or just a second chance? (H2) | 1 model x nudge x high | 300 |
 | E2c | Does reflection help? (exploratory) | 1 model x reflect x high | 300 |
 | E4 | Does it hold on new, longer tasks? | 3 models x baseline/verify x high, 150 `test_ood` tasks, 1 repeat | 900 |
 | E5 | Does it hold with physics? | 2 models x baseline/verify x 50 tasks | 200 |
-| | | **Total** | **4,500** |
+| | | **Total** | **4,650** |
 
 E3 (fault levels) is now part of E1. E1 and E2 use `test_iid`.
 
@@ -160,23 +160,21 @@ E3 (fault levels) is now part of E1. E1 and E2 use `test_iid`.
 Otherwise change the difficulty and repeat, at most 3 times. If models still almost never fail, stop
 and rethink the question with the owner.
 
-**Models.** Three open-weight models of different sizes. Candidates: gpt-oss-20b, gpt-oss-120b,
-one Qwen model. Only gpt-oss-20b has been tested with our tools. Open weights also matter for
+**Models.** Three open-weight models of different sizes. Chosen for the pilot:
+qwen3.5:4b and qwen3.5:9b. The third is open; gpt-oss-20b is the first candidate. Open weights also matter for
 DistillLab: some closed providers restrict training on their outputs.
 
-### Cost (rough estimate; the pilot replaces it)
+### Compute (measured on Kaggle, 2026-12-22)
 
-- Measured on Day 1: 4–8 model calls and about 2,800–5,300 tokens per easy episode.
-- Assumed for harder tasks: about 12 calls and 20,000 tokens per episode.
+| Model on one T4 | Thinking on | Thinking off |
+|---|---|---|
+| qwen3.5:4b | 81 episodes per hour | 197 |
+| qwen3.5:9b | 65 episodes per hour | 79 |
 
-| Option | Result |
-|---|---|
-| Groq free tier (100 requests/day per model, confirmed 2026-12-22) | about 18,000 requests per model, or **180 days per model**. Not possible |
-| Groq paid tier | about 90M tokens, or **$18**, using third-party listed prices for gpt-oss-120b ($0.15 / $0.60 per 1M input / output). Check the price on Groq's own page first |
-| Ollama on a laptop | $0, but slow, and only small models. Depends on the owner's machine |
-
-**Recommendation:** paid tier with a hard limit of **$25**, and a check of real cost after the pilot.
-Development stays free: the oracle, random policy and tests need no LLM.
+- E1 and E2 need 900 episodes per model: about 11 hours (4B) and 14 hours (9B) with thinking on. Both run at
+  the same time on the two GPUs, so this fits into one week of free GPU time (about 30 hours).
+- Based on 10 episodes each, so expect some error. The pilot gives better numbers.
+- A large model only as a small comparison on Groq's free plan (2–5 episodes a day).
 
 ## 8. Physics (Level 1)
 

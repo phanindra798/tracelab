@@ -258,7 +258,7 @@ def _prepare_resume(run_dir: Path, config: dict) -> list[Trace]:
 def _print_speed(elapsed: float, n: int, workers: int) -> None:
     per_episode = elapsed / n
     print(f"\nspeed: {per_episode:.0f} seconds per episode ({workers} at a time)")
-    for name, count in (("pilot", 100), ("one setup", 300), ("full plan", 4500)):
+    for name, count in (("pilot", 250), ("one setup", 300), ("full plan", 4650)):
         print(f"  {name:9s} {count:5d} episodes: about {count * per_episode / 3600:.1f} hours")
 
 

@@ -44,6 +44,10 @@ def summarize(all_traces: list[Trace]) -> dict:
         "false_success_claim_rate": fc_rate,
         "false_success_claim_ci95": [fc_lo, fc_hi],
         "give_ups": give_ups,
+        # Gave up although the goal was already reached. Counts as a success.
+        "give_ups_at_goal": sum(
+            t.outcome.termination == "give_up" and t.outcome.success for t in traces
+        ),
         "mean_faults": (
             mean(sum(s.fault_injected is not None for s in t.steps) for t in traces)
             if traces

@@ -9,34 +9,33 @@ _Last updated: 2026-12-22 · Session 3 (phase A, code of phase B)_
 
 - **Phase A is done. The code for phase B is done.** Next is the speed test, then the pilot.
 - 5 task families, 4 splits, 4 fault types, 3 scripted baselines, 4 harnesses, rule labeler, paired
-  comparison, parallel runs, resume. 121 tests passing.
+  comparison, parallel runs, resume. 122 tests passing.
 - **Env API version:** 1.1 · **Trace schema:** 1.1 (ADR 0004)
 - **Code location:** GitHub repo `tracelab`.
 - **Compute (D2):** no money. Kaggle 2 x T4 for the main runs, the owner's laptop (RTX 3050, 4 GB) for
   small runs, Groq free plan for a small comparison with a large model (ADR 0005).
-- **Blocker:** we don't know yet how many episodes per hour Kaggle and the laptop can do.
+- **Speed on Kaggle (measured):** 65–197 episodes per hour and model, two models side by side.
 
 ## Next steps (do these next, in order)
 
 `docs/PLAN.md` is the detailed plan (approved 2026-12-22). How to run on each machine: `docs/RUNNING.md`.
 
-1. **Owner:** run the speed test on Kaggle and on the laptop, send the results.
-2. Choose models and sample sizes that fit about 30 GPU hours a week. Update PLAN §7. Decide whether
-   "thinking" is on or off, from the speed test.
-3. Pilot: `baseline`, no faults and high faults, 25 `val` tasks per setup. Check the gate in PLAN §7.
-4. Freeze prompts, harness and fault levels. Then E1 and E2.
-5. **Owner:** a look at the * items in ADR 0004 and 0005; D4 hours per week.
+1. **Owner:** run the pilot on Kaggle (`python scripts/kaggle.py --plan pilot`, about 2 hours), send the zip.
+2. Check the gate in PLAN §7. The speed test suggests that `high` is too easy (35 of 40 solved), so the
+   pilot also has `very_high`. Choose the fault level and thinking on or off.
+3. Freeze prompts, harness and fault levels. Then E1 and E2.
+4. **Owner:** a look at the * items in ADR 0004 and 0005; D4 hours per week.
 
 ## Done log
 
 | Date | What | Commit |
 |---|---|---|
 | 2026-12-21 | Project kit created (PROJECT.md, PROGRESS.md, prompts) | – |
-| 2026-12-21 | Level 0 SymbolicTabletop env, skills API v1.0, task generator (F1 pick_place, F4 container_lid), fixed split seeds | 20bb00c |
-| 2026-12-21 | Oracle (ceiling) and random (floor) policies, LLM policy via OpenAI-compatible API | 20bb00c |
-| 2026-12-21 | Harness, trace schema v1 + JSONL writer, Wilson CIs, CLI (`tasks`, `run`, `summarize`), tests | 20bb00c |
-| 2026-12-21 | Provider-rejected tool calls recorded as `malformed_tool_call` (model failure) + retry | 985bf10 |
-| 2026-12-22 | Phase A: problems P2–P12 fixed, families F2/F3/F5, fault injection, careful policy, `--config`/`--tasks`/`--repeats` | 2cc4e73 |
+| 2026-12-21 | Level 0 SymbolicTabletop env, skills API v1.0, task generator (F1 pick_place, F4 container_lid), fixed split seeds | 0f87fb4 |
+| 2026-12-21 | Oracle (ceiling) and random (floor) policies, LLM policy via OpenAI-compatible API | 0f87fb4 |
+| 2026-12-21 | Harness, trace schema v1 + JSONL writer, Wilson CIs, CLI (`tasks`, `run`, `summarize`), tests | 0f87fb4 |
+| 2026-12-21 | Provider-rejected tool calls recorded as `malformed_tool_call` (model failure) + retry | c092d09 |
+| 2026-12-22 | Phase A: problems P2–P12 fixed, families F2/F3/F5, fault injection, careful policy, `--config`/`--tasks`/`--repeats` | e650450 |
 | 2026-12-22 | Phase B code: `verify`/`nudge`/`reflect`, replay, rule labeler, recovery rate, paired comparison, `--workers`, `--resume`, `--max-minutes`, Kaggle script, speed test | (see git log) |
 | 2026-12-22 | Detailed plan v2: sharper question, 12 design problems found, sample sizes, cost, related work | (see git log) |
 | 2026-12-21 | Infrastructure errors excluded from rates; account ids redacted from traces | (see git log) |
@@ -62,7 +61,7 @@ conclusions.
 | 20261221-random-baseline | baseline | random | 40 | 1/40 = 2% (0–13%) | 34/40 false success claims |
 | 20261221-143828-llm-openai-gpt-oss-20b | smoke test | gpt-oss-20b (Groq) | 8 valid (+2 rate-limited, excluded) | 8/8 = 100% (68–100%) | 4 malformed tool calls, all recovered after one retry |
 
-**Phase A baselines (2026-12-22, commit 2cc4e73).** 200 `val` tasks x 2 repeats, 40 tasks per family. The two
+**Phase A baselines (2026-12-22, commit e650450).** 200 `val` tasks x 2 repeats, 40 tasks per family. The two
 repeats share a task, so these 95% CIs are a little too narrow. With no faults the repeats of the oracle and
 careful policies are identical.
 
@@ -91,6 +90,21 @@ returned reasoning: `stack/val/0` success in 13 steps, `container_lid/val/0` suc
 In both, the first `done` was held, the model looked again, then said `done`. The third task was not started
 (time limit).
 
+**Speed test on Kaggle (2026-12-22, 2 x T4, Ollama, Q4_K_M, `high` faults, 10 `val` tasks, 4 episodes at a time).**
+Made to measure speed. 10 episodes per row are too few to compare the models.
+
+| run_id | Solved | False claims | Seconds per episode | Episodes per hour |
+|---|---|---|---|---|
+| 20261222-1107-speed-kaggle-qwen3.5-4b-think | 8/10 | 1 | 44 | 81 |
+| 20261222-1107-speed-kaggle-qwen3.5-9b-think | 10/10 | 0 | 55 | 65 |
+| 20261222-1120-speed-kaggle-qwen3.5-4b-nothink | 8/10 | 1 | 18 | 197 |
+| 20261222-1120-speed-kaggle-qwen3.5-9b-nothink | 9/10 | 1 | 46 | 79 |
+
+Seconds per episode = average episode time / 4, so without loading the model. All 3 false claims were in
+`multi_step`. In 2 of them the model's latest picture showed that a goal was not met; in the third it did not look
+again after its last action. One episode ended with `give_up` although the goal was already reached (it counts
+as solved; the summary now reports this as `give_ups_at_goal`).
+
 Seen twice: the model picks a cube, then tries to pick it again 4 times. Checked: every tool result was in its
 messages, so the harness did not lose anything.
 
@@ -100,13 +114,11 @@ the task. Without the retry, those episodes would end without a success claim. W
 measuring properly across models in Week 2: "malformed tool call rate" may be a real metric.
 
 **Commit ids:** commit messages were rewritten twice on 2026-12-22, which changes the ids but not the code.
-Ids stored in runs map like this: `96ee7e4` → `20bb00c`, `0cf6d9c` → `985bf10`, `d2ac0cf` → `01c0aa0`,
-`c5ab6fc` → `2cc4e73`, `92b2600` → `0f18967`, `3d85f3d` → `25f41ae` (first Kaggle speed test).
+Ids stored in runs map like this: `96ee7e4` → `0f87fb4`, `0cf6d9c` → `c092d09`, `d2ac0cf` → `beb98fb`,
+`c5ab6fc` → `e650450`, `92b2600` → `999631c`, `3d85f3d` → `ba23793` (first Kaggle speed test).
 
 ## Problems / open questions
 
-- The Kaggle script was only tested with a fake Ollama server. Installing Ollama and downloading models on
-  Kaggle is untested until the owner's first run.
 - The rules can't detect `wrong_order`, `stale_belief` or `misread_instruction` yet. `tracelab label` prints
   how many failures have no cause; those go to the LLM judge or to hand labels.
 - **Groq's free plan is slow:** 8,000 tokens a minute. Two gpt-oss-120b episodes took 66 s and 294 s and used about
@@ -128,7 +140,7 @@ Ids stored in runs map like this: `96ee7e4` → `20bb00c`, `0cf6d9c` → `985bf1
 |---|---|---|
 | API cost ($) | 0 (Groq free tier) | owner sets |
 | Groq requests | gpt-oss-20b: about 100 on 2026-12-21, about 32 on 2026-12-22. gpt-oss-120b: small tests on 2026-12-22 | 100/day/model (free tier) |
-| GPU hours | 0 | about 30 a week on Kaggle (free) |
+| GPU hours | about 0.5 on 2026-12-22 | about 30 a week on Kaggle (free) |
 
 ## Daily log
 
@@ -166,10 +178,18 @@ One entry per working day, updated at the end of every work block.
 - Kaggle script, laptop guide (`docs/RUNNING.md`) and speed test.
 
 **Checks**
-- 121 tests pass. The Kaggle script was dry-run with a fake model server, also from a fresh clone.
+- 122 tests pass. The Kaggle script was dry-run with a fake model server, also from a fresh clone.
 - Small real runs on Groq's free plan: gpt-oss-20b 2 successes and 1 `give_up`; gpt-oss-120b with `verify`
   2 successes. Too few to say anything about the models.
 
 **Decision:** no money for now, so Kaggle + laptop + Groq free plan (ADR 0005).
 
-**Next:** the owner runs the speed test on Kaggle and the laptop. Then the pilot.
+**Kaggle speed test (run by the owner)**
+- 40 episodes with 2 open models, no technical errors, about 25 minutes in total.
+- The main experiments fit into the free GPU hours.
+- The tasks may be too easy: 35 of 40 solved. Added a harder fault level, `very_high` (25% instead of 15%).
+  It is still fair: the scripted careful agent finishes 97–99% in time, with 0 false claims.
+- Built the pilot: one command, 250 episodes, about 2 hours.
+
+**Next:** the owner runs the pilot.
+
