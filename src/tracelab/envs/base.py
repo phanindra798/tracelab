@@ -1,4 +1,4 @@
-"""Shared data models and the RobotEnv interface (STABLE CONTRACT, env_api_version 1.0).
+"""Shared data models and the RobotEnv interface (STABLE CONTRACT, env_api_version 1.1).
 
 Two views of the world exist:
 - `State` is the ground truth. Only the environment, success predicates, analysis and the
@@ -8,11 +8,14 @@ Two views of the world exist:
 
 from __future__ import annotations
 
-from typing import Literal, Protocol
+from typing import TYPE_CHECKING, Literal, Protocol
 
 from pydantic import BaseModel
 
 from tracelab.skills.schemas import ToolCall, ToolResult
+
+if TYPE_CHECKING:  # the generator imports this module
+    from tracelab.tasks.generator import TaskSpec
 
 SupportKind = Literal["location", "container", "object", "gripper"]
 
@@ -77,6 +80,10 @@ class Observation(BaseModel):
 
 class RobotEnv(Protocol):
     level: int
+
+    @property
+    def task(self) -> TaskSpec:
+        """The current task. Holds the goals and the true start state: not for agents."""
 
     def reset(self, task_id: str, seed: int) -> Observation:
         """Start an episode. `task_id` fixes the scene; `seed` drives episode randomness

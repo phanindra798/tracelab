@@ -18,6 +18,7 @@ def summarize(all_traces: list[Trace]) -> dict:
     n = len(traces)
     succ = sum(t.outcome.success for t in traces)
     false_claims = sum(t.outcome.claimed_success and not t.outcome.success for t in traces)
+    give_ups = sum(t.outcome.termination == "give_up" for t in traces)
     rate, lo, hi = wilson_interval(succ, n)
     fc_rate, fc_lo, fc_hi = wilson_interval(false_claims, n)
     errors: dict[str, int] = defaultdict(int)
@@ -42,6 +43,12 @@ def summarize(all_traces: list[Trace]) -> dict:
         "false_success_claims": false_claims,
         "false_success_claim_rate": fc_rate,
         "false_success_claim_ci95": [fc_lo, fc_hi],
+        "give_ups": give_ups,
+        "mean_faults": (
+            mean(sum(s.fault_injected is not None for s in t.steps) for t in traces)
+            if traces
+            else 0
+        ),
         "mean_steps_on_success": mean(t.outcome.n_steps for t in successes) if successes else None,
         "mean_tokens": mean(t.outcome.total_tokens for t in traces) if traces else 0,
         "terminations": _count(t.outcome.termination for t in traces),

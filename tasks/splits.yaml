@@ -1,8 +1,0 @@
-# Fixed seed ranges per split. Task ids are family/split/seed.
-# Seeds never overlap between splits, so a test task can never leak into training.
-# NOTE (Day 1): all splits use the same scene distribution for now. Next step: make
-# `test` harder (unseen object combinations and longer horizons), see PROJECT.md §9.
-splits:
-  train: {seed_start: 0}
-  val:   {seed_start: 100000}
-  test:  {seed_start: 200000}

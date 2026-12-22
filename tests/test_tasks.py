@@ -1,39 +1,89 @@
+"""Tasks: repeatable, never solved at the start, and never shared between splits."""
+
+import json
+import random
+
 import pytest
 
-from tracelab.analysis.predicates import goal_satisfied
+from tracelab.analysis.predicates import all_satisfied
 from tracelab.tasks.generator import (
     FAMILIES,
+    HELD_OUT_COMBOS,
+    MAX_NORMAL_STEPS,
+    MIN_STEPS,
     SPLITS,
+    _build,
     build_task,
     build_task_from_id,
-    split_seed_start,
+    combos,
+    fingerprint,
     task_ids,
 )
 
+NORMAL_SPLITS = [s for s in SPLITS if s != "test_ood"]
+
+
+def tasks(family, split, n=150):
+    return [build_task_from_id(t) for t in task_ids(family, split, n)]
+
 
 @pytest.mark.parametrize("family", FAMILIES)
-def test_same_seed_same_task(family):
-    a = build_task(family, "train", 42)
-    b = build_task(family, "train", 42)
-    assert a.model_dump() == b.model_dump()
+def test_same_id_same_task(family):
+    first = build_task(family, "train", 42)
+    first.initial_state.objects.clear()  # a caller's changes must not leak into the cache
+    again = build_task(family, "train", 42)
+    assert again.initial_state.objects
+    _build.cache_clear()
+    assert build_task(family, "train", 42) == again
 
 
 @pytest.mark.parametrize("family", FAMILIES)
-def test_tasks_do_not_start_solved(family):
-    for tid in task_ids(family, "train", 50):
-        task = build_task_from_id(tid)
-        assert not goal_satisfied(task.initial_state, task.goal)
+def test_no_task_is_in_two_splits(family):
+    prints = {
+        s: {fingerprint(t.instruction, t.initial_state) for t in tasks(family, s)} for s in SPLITS
+    }
+    for a in SPLITS:
+        for b in SPLITS:
+            assert a == b or not prints[a] & prints[b]
 
 
-def test_split_seed_ranges_do_not_overlap():
-    starts = sorted(split_seed_start(s) for s in SPLITS)
-    gaps = [b - a for a, b in zip(starts, starts[1:], strict=False)]
-    assert all(g >= 100_000 for g in gaps)
-    ids = {tid for s in SPLITS for f in FAMILIES for tid in task_ids(f, s, 100)}
-    assert len(ids) == 100 * len(SPLITS) * len(FAMILIES)
+def test_fingerprint_ignores_object_numbers_but_not_the_scene():
+    task = build_task("multi_step", "train", 1)
+    ids = list(task.initial_state.objects)
+    new_ids = dict(zip(ids, random.Random(0).sample(ids, len(ids)), strict=True))
+    raw = json.loads(task.initial_state.model_dump_json())
+    raw["objects"] = {
+        new_ids[i]: o
+        | {"id": new_ids[i], "support_id": new_ids.get(o["support_id"], o["support_id"])}
+        for i, o in raw["objects"].items()
+    }
+    renumbered = type(task.initial_state).model_validate(raw)
+    original = fingerprint(task.instruction, task.initial_state)
+    assert renumbered != task.initial_state
+    assert fingerprint(task.instruction, renumbered) == original
+    next(iter(renumbered.objects.values())).color = "pink"
+    assert fingerprint(task.instruction, renumbered) != original
+
+
+@pytest.mark.parametrize("family", FAMILIES)
+def test_normal_and_ood_tasks_differ_in_kind(family):
+    for split in NORMAL_SPLITS:
+        for t in tasks(family, split, 50):
+            assert MIN_STEPS <= t.oracle_steps <= MAX_NORMAL_STEPS[family]
+            assert not combos(t.initial_state, t.goals) & HELD_OUT_COMBOS
+    for t in tasks(family, "test_ood", 50):
+        assert t.oracle_steps > MAX_NORMAL_STEPS[family]
+        assert combos(t.initial_state, t.goals) & HELD_OUT_COMBOS
+
+
+@pytest.mark.parametrize("family", FAMILIES)
+def test_tasks_do_not_start_solved_and_ids_are_neutral(family):
+    for t in tasks(family, "val", 50):
+        assert not all_satisfied(t.initial_state, t.goals)
+        assert all(o.id.startswith("obj_") for o in t.initial_state.objects.values())
 
 
 def test_bad_task_ids_are_rejected():
-    for bad in ["nope", "pick_place/train", "fly/train/1", "pick_place/holdout/1"]:
+    for bad in ["nope", "stack/train", "fly/train/1", "stack/holdout/1", "stack/train/x"]:
         with pytest.raises(ValueError):
             build_task_from_id(bad)

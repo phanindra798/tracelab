@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import random
 
-from tracelab.envs.symbolic import SymbolicTabletop
+from tracelab.envs.base import RobotEnv
 from tracelab.policies.base import PolicyOutput
 from tracelab.skills.schemas import ToolCall, ToolResult
 
@@ -16,7 +16,7 @@ class RandomPolicy:
     temperature = 1.0
     prompt_version = "-"
 
-    def __init__(self, env: SymbolicTabletop, seed: int = 0, done_p: float = 0.05) -> None:
+    def __init__(self, env: RobotEnv, seed: int = 0, done_p: float = 0.05) -> None:
         self.env = env
         self.rng = random.Random(seed)
         self.done_p = done_p

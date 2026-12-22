@@ -1,12 +1,10 @@
-import pytest
-
 from tracelab.envs.base import Observation
 from tracelab.envs.symbolic import SymbolicTabletop
 from tracelab.harness.agent import run_episode
 from tracelab.policies.base import PolicyOutput
 from tracelab.policies.oracle import OraclePolicy
 from tracelab.skills.schemas import ToolCall
-from tracelab.tasks.generator import FAMILIES, SPLITS, task_ids
+from tracelab.tasks.generator import task_ids
 from tracelab.traces.schema import Trace
 from tracelab.traces.writer import TraceWriter, read_traces
 
@@ -33,17 +31,6 @@ class ScriptedPolicy:
 
 def out(*calls, text=""):
     return PolicyOutput(model_output=text, tool_calls=list(calls))
-
-
-@pytest.mark.parametrize("split", SPLITS)
-@pytest.mark.parametrize("family", FAMILIES)
-def test_oracle_solves_every_task(family, split):
-    env = SymbolicTabletop()
-    policy = OraclePolicy(env)
-    for tid in task_ids(family, split, 30):
-        trace = run_episode(env, policy, tid)
-        assert trace.outcome.success, tid
-        assert trace.outcome.claimed_success
 
 
 def test_premature_done_is_a_false_success_claim():
@@ -99,4 +86,39 @@ def test_traces_round_trip_through_jsonl(tmp_path):
         writer.write(t)
     loaded = list(read_traces(path))
     assert [t.model_dump() for t in loaded] == [t.model_dump() for t in originals]
-    assert all(isinstance(t, Trace) and t.schema_version == "1.0" for t in loaded)
+    assert all(isinstance(t, Trace) and t.schema_version == "1.1" for t in loaded)
+
+
+def test_give_up_is_not_a_success_claim():
+    env = SymbolicTabletop()
+    policy = ScriptedPolicy([out(ToolCall(name="give_up", args={"reason": "stuck"}))])
+    trace = run_episode(env, policy, "pick_place/train/0")
+    assert trace.outcome.termination == "give_up"
+    assert not trace.outcome.claimed_success and not trace.outcome.success
+
+
+def test_turn_groups_steps_of_one_model_call():
+    env = SymbolicTabletop()
+    look = ToolCall(name="observe")
+    trace = run_episode(
+        env, ScriptedPolicy([out(look, look), out(look)]), "pick_place/train/0", max_steps=3
+    )
+    assert [s.turn for s in trace.steps] == [0, 0, 1]
+
+
+def test_step_budget_follows_the_task():
+    env = SymbolicTabletop()
+    trace = run_episode(env, ScriptedPolicy([]), "stack/train/0")
+    assert trace.outcome.n_steps == trace.agent.max_steps == env.task.step_budget
+
+
+def test_schema_1_0_traces_can_still_be_read():
+    env = SymbolicTabletop()
+    old = run_episode(env, OraclePolicy(env), "pick_place/train/0").model_dump()
+    old["schema_version"], old["task"]["split"] = "1.0", "test"
+    old["env"]["faults"] = {"grasp_slip_p": 0.0, "stale_obs_p": 0.0}
+    old["labels"] = {"failure_types": [], "labeler": "none", "notes": ""}
+    for s in old["steps"]:
+        del s["turn"], s["reasoning"]
+    trace = Trace.model_validate(old)
+    assert trace.schema_version == "1.0" and trace.steps[0].turn is None

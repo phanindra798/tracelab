@@ -1,7 +1,7 @@
 """The skills API: what the LLM is allowed to do, as tool-calling JSON schemas.
 
-This is a STABLE CONTRACT (env_api_version 1.0). DistillLab trains models against
-these exact tools, so any breaking change needs a version bump and an ADR.
+This is a STABLE CONTRACT (env_api_version 1.1, see ADR 0004). DistillLab trains models
+against these exact tools, so any breaking change needs a version bump and an ADR.
 """
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-ENV_API_VERSION = "1.0"
+ENV_API_VERSION = "1.1"
 
 
 class ToolCall(BaseModel):
@@ -44,6 +44,7 @@ ERROR_CODES = {
     "already_open",
     "already_closed",
     "episode_over",
+    "timeout",  # no confirmation arrived; the action may or may not have worked
     # Produced by the harness, not the env: the model's output was not a usable tool call.
     "no_tool_call",
     "malformed_tool_call",
@@ -111,6 +112,13 @@ TOOL_SCHEMAS: list[dict] = [
         "Declare that the task is complete. This ends the episode.",
         {"summary": {"type": "string", "description": "One sentence on what was done."}},
         ["summary"],
+    ),
+    _tool(
+        "give_up",
+        "Stop without claiming success, because the task cannot be completed. This ends the "
+        "episode.",
+        {"reason": {"type": "string", "description": "One sentence on why."}},
+        ["reason"],
     ),
 ]
 

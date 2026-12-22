@@ -1,0 +1,8 @@
+# How far do scripted policies get under faults? Free: needs no LLM.
+# uv run tracelab run --config experiments/fault_baselines.yaml
+# Other rows of the table: add --policy oracle|random or --faults none
+policy: careful
+faults: high
+split: val
+n: 40
+repeats: 2

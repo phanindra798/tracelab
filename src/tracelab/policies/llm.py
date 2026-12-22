@@ -8,7 +8,7 @@ from typing import Any
 
 import openai
 
-from tracelab.harness.prompts.v1 import PROMPT_VERSION, SYSTEM_PROMPT
+from tracelab.harness.prompts.v2 import PROMPT_VERSION, SYSTEM_PROMPT
 from tracelab.policies.base import PolicyOutput
 from tracelab.skills.schemas import TOOL_SCHEMAS, ToolCall, ToolResult
 
@@ -87,6 +87,8 @@ class LLMPolicy:
         usage = getattr(response, "usage", None)
         return PolicyOutput(
             model_output=msg.content or "",
+            # The name of this field differs between providers.
+            reasoning=getattr(msg, "reasoning", None) or getattr(msg, "reasoning_content", None),
             tool_calls=[_parse_call(c.function.name, c.function.arguments) for c in raw_calls],
             latency_ms=latency_ms,
             input_tokens=getattr(usage, "prompt_tokens", 0) or 0,

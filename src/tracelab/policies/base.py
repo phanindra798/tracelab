@@ -1,4 +1,4 @@
-"""What every policy (oracle, random, LLM) looks like to the harness."""
+"""What every policy (oracle, careful, random, LLM) looks like to the harness."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from tracelab.skills.schemas import ToolCall, ToolResult
 
 class PolicyOutput(BaseModel):
     model_output: str = ""  # raw text the model wrote (empty for scripted policies)
+    reasoning: str | None = None  # separate reasoning text, if the provider returns it
     tool_calls: list[ToolCall] = Field(default_factory=list)
     latency_ms: float = 0.0
     input_tokens: int = 0
