@@ -30,6 +30,7 @@ from tracelab.traces.schema import Trace
 from tracelab.traces.writer import TraceWriter, read_traces
 
 POLICIES = ["oracle", "careful", "random", "llm"]
+MAX_ERRORS_IN_A_ROW = 8  # then the server is broken, and more episodes would only waste time
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -61,6 +62,12 @@ def main(argv: list[str] | None = None) -> int:
     p_run.add_argument("--workers", type=int, default=1, help="Episodes to run at the same time.")
     p_run.add_argument(
         "--max-minutes", type=float, default=None, help="Start no new episode after this time."
+    )
+    p_run.add_argument(
+        "--min-speed",
+        type=float,
+        default=0,
+        help="Ollama only: refuse to start below this many tokens per second.",
     )
     p_run.add_argument("--out-dir", default="results")
     p_run.add_argument("--run-id", default=None)
@@ -161,6 +168,11 @@ def _cmd_run(args) -> int:
                 f"The context is only {info['context_length']} tokens; Ollama would silently drop "
                 f"old messages. Set it to {MIN_CONTEXT} or more (see docs/RUNNING.md)."
             )
+        if info["tokens_per_second"] < args.min_speed:
+            raise SystemExit(
+                f"Too slow: {info['tokens_per_second']} tokens per second, with "
+                f"{info['gpu_share']:.0%} of the model on the GPU. Expected at least {args.min_speed:.0f}. Not starting."
+            )
     old: list[Trace] = []
     if args.resume and run_dir.exists():
         old = _prepare_resume(run_dir, config)
@@ -178,9 +190,13 @@ def _cmd_run(args) -> int:
 
     writer = TraceWriter(run_dir / "traces.jsonl")
     start = time.perf_counter()
+    errors_in_a_row = 0
 
     def run_one(job: tuple[str, int]) -> Trace | None:
+        nonlocal errors_in_a_row
         if args.max_minutes and time.perf_counter() - start > args.max_minutes * 60:
+            return None
+        if errors_in_a_row >= MAX_ERRORS_IN_A_ROW:
             return None
         env = FaultyEnv(SymbolicTabletop(), FAULT_LEVELS[args.faults])  # one per episode
         policy = _make_policy(args, env, client, seed=job[1])
@@ -194,6 +210,8 @@ def _cmd_run(args) -> int:
             harness=args.harness,
         )
         writer.write(trace)
+        failed = trace.outcome.termination == "error"
+        errors_in_a_row = errors_in_a_row + 1 if failed else 0
         o = trace.outcome
         mark = "OK  " if o.success else ("FAKE" if o.claimed_success else "FAIL")
         print(
@@ -216,7 +234,11 @@ def _cmd_run(args) -> int:
     if summary.get("context_nearly_full"):
         print(f"WARNING: context nearly full, may be cut: {summary['context_nearly_full']}")
     if len(new) < len(todo):
-        print(f"stopped by --max-minutes: {len(todo) - len(new)} episodes left, use --resume")
+        too_many = errors_in_a_row >= MAX_ERRORS_IN_A_ROW
+        why = f"{errors_in_a_row} errors in a row" if too_many else "--max-minutes"
+        print(f"stopped by {why}: {len(todo) - len(new)} episodes left, use --resume")
+        if too_many:
+            return 1
     if new and args.policy == "llm":
         _print_speed(elapsed, len(new), args.workers)
     return 0
@@ -236,6 +258,7 @@ def _prepare_resume(run_dir: Path, config: dict) -> list[Trace]:
     before = json.loads((run_dir / "config.json").read_text())
     # These may change. The model itself is compared by its digest.
     free = {"config", "workers", "max_minutes", "out_dir", "n", "repeats", "model_info"}
+    free |= {"min_speed"}
     changed = [k for k in config if k not in free and config[k] != before.get(k)]
     digests = [c.get("model_info", {}).get("digest") for c in (config, before)]
     if digests[0] != digests[1]:

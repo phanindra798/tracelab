@@ -45,3 +45,11 @@ steps, tokens, repaired faults, single families, single models.
 - If the true rates are 5% (`nudge`) and 2% (`verify`), we need about 600 episodes per harness. We have exactly 600.
   A smaller difference would probably be missed.
 - Symbolic simulator, no physics.
+
+## Changes after the freeze
+- **2026-12-23, first start of `main1` (commit 4eb9c3f) stopped by us.** It was 10 or more times slower than the
+  pilots, and episodes ended in timeouts. Most likely the models ran on the processor instead of the GPU (to be
+  confirmed from its log). We saw a few log lines, but no results were analysed. The part is repeated from
+  the beginning with the same models, tasks, faults, harnesses and tests.
+- Only the start-up changed: the script now needs 2 GPUs and at least 10 tokens per second, uses the same
+  Ollama version as the pilots (0.40.25), and stops after 8 technical errors in a row.

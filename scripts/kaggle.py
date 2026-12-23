@@ -23,6 +23,8 @@ REPO = Path(__file__).resolve().parents[1]
 FIRST_PORT = 11434
 CONTEXT = 16384  # tokens per episode
 WORKERS = 4  # episodes at the same time on one GPU
+OLLAMA_VERSION = "0.40.25"  # the version of the pilots; a new one could change the results
+MIN_SPEED = 10  # tokens per second; a T4 does 25 or more, the processor far less
 
 
 def sh(cmd: str) -> None:
@@ -33,10 +35,18 @@ def sh(cmd: str) -> None:
 def install() -> None:
     if not shutil.which("ollama"):
         sh("apt-get update -qq && apt-get install -y -qq zstd pciutils > /dev/null")
-        sh("curl -fsSL https://ollama.com/install.sh | sh")
+        sh(f"curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION={OLLAMA_VERSION} sh")
     if not shutil.which("uv"):
         sh(f"{sys.executable} -m pip install -q uv")
     sh(f"cd {REPO} && uv sync -q --no-dev")
+
+
+def check_gpus(needed: int) -> None:
+    """Stop at once without GPUs: on the processor a 7 hour run would take days."""
+    r = subprocess.run("nvidia-smi -L", shell=True, capture_output=True, text=True)
+    print(r.stdout or r.stderr, flush=True)
+    if r.stdout.count("GPU ") < needed:
+        raise SystemExit(f"Need {needed} GPUs. In the notebook settings choose GPU T4 x2.")
 
 
 def start_server(gpu: int, log_dir: Path) -> subprocess.Popen:
@@ -59,6 +69,9 @@ def start_server(gpu: int, log_dir: Path) -> subprocess.Popen:
     raise SystemExit(f"Ollama did not start on GPU {gpu}; see {log.name}")
 
 
+FAILED = threading.Event()
+RUNNING: list[subprocess.Popen] = []
+
 # (harness, thinking, faults) for each model, in this order.
 PLANS = {
     "speed": [("baseline", "on", "high"), ("baseline", "off", "high")],
@@ -78,6 +91,8 @@ PLANS = {
 
 def run_queue(gpu: int, model: str, args, out_dir: Path) -> None:
     for setup in PLANS[args.plan]:
+        if FAILED.is_set():
+            return
         run_job(gpu, model, *setup, args, out_dir)
 
 
@@ -91,7 +106,7 @@ def run_job(
     config = configs.get(args.plan, f"{args.plan}.yaml")
     cmd = ["uv", "run", "--no-sync", "tracelab", "run", "--config", f"experiments/{config}"]
     cmd += ["--model", model, "--faults", faults, "--harness", harness]
-    cmd += ["--workers", str(WORKERS)]
+    cmd += ["--workers", str(WORKERS), "--min-speed", str(MIN_SPEED)]
     cmd += ["--run-id", run_id, "--out-dir", str(out_dir)]
     if args.n:
         cmd += ["--n", str(args.n)]
@@ -102,11 +117,16 @@ def run_job(
     p = subprocess.Popen(
         cmd, cwd=REPO, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
     )
+    RUNNING.append(p)
     assert p.stdout
     for line in p.stdout:
         print(f"[{label}] {line}", end="", flush=True)
-    if p.wait() != 0:
-        print(f"[{label}] FAILED with exit code {p.returncode}", flush=True)
+    if p.wait() != 0 and not FAILED.is_set():
+        # End the other jobs too, so that a broken session does not use up GPU hours.
+        print(f"[{label}] FAILED with exit code {p.returncode}. Stopping everything.", flush=True)
+        FAILED.set()
+        for other in RUNNING:
+            other.terminate()
 
 
 def main() -> None:
@@ -121,9 +141,10 @@ def main() -> None:
     work = Path(args.work_dir)
     out_dir = work / "tracelab-results"
     out_dir.mkdir(parents=True, exist_ok=True)
-    if not args.skip_install:
-        install()
     models = args.models.split(",")
+    if not args.skip_install:
+        check_gpus(len(models))
+        install()
     servers = [start_server(gpu, out_dir) for gpu in range(len(models))]
     try:
         for model in models:

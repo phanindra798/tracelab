@@ -91,6 +91,7 @@ def test_label_and_compare(tmp_path, capsys):
 
 class FakeOllama(BaseHTTPRequestHandler):
     context = 16384
+    always_fail = False
     broken_call = False  # answer the next real request with a parser error
     requests: list = []
 
@@ -115,6 +116,8 @@ class FakeOllama(BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         cls = type(self)
         cls.requests.append(body)
+        if cls.always_fail and "tools" in body:
+            return self._send(500, {"error": {"message": "out of memory", "type": "api_error"}})
         if cls.broken_call and "tools" in body:
             cls.broken_call = False
             error = {"message": "XML syntax error on line 2: unexpected EOF", "type": "api_error"}
@@ -156,6 +159,20 @@ def test_ollama_with_a_small_context_is_refused(tmp_path, ollama, monkeypatch):
     with pytest.raises(SystemExit, match="4096"):
         run(tmp_path, "r", *LLM)
     assert not (tmp_path / "r").exists()
+
+
+def test_slow_model_is_refused(tmp_path, ollama):
+    with pytest.raises(SystemExit, match="Too slow"):
+        run(tmp_path, "r", *LLM, "--min-speed", "1000000")
+    assert not (tmp_path / "r").exists()
+
+
+def test_run_stops_after_many_errors_in_a_row(tmp_path, ollama, monkeypatch, capsys):
+    monkeypatch.setattr(FakeOllama, "always_fail", True)
+    args = ["--policy", "llm", "--provider", "ollama", "--model", "tiny:4b", "--n", "6"]
+    assert run(tmp_path, "r", *args) == 1
+    assert len(results(tmp_path, "r")) == 8  # of 30
+    assert "errors in a row" in capsys.readouterr().out
 
 
 def test_episodes_near_the_context_limit_are_reported(tmp_path, ollama, monkeypatch, capsys):

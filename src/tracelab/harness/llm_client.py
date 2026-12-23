@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 import urllib.request
 from pathlib import Path
 
@@ -59,6 +60,14 @@ def ollama_model_info(client: OpenAI, model: str) -> dict:
     client.chat.completions.create(
         model=model, messages=[{"role": "user", "content": "Say ok."}], max_tokens=1
     )
+    # The model is loaded now, so this measures only the writing speed.
+    start = time.perf_counter()
+    r = client.chat.completions.create(
+        model=model,
+        messages=[{"role": "user", "content": "Count from 1 to 100, separated by commas."}],
+        max_tokens=100,
+    )
+    speed = r.usage.completion_tokens / (time.perf_counter() - start)
     url = str(client.base_url).rstrip("/").removesuffix("/v1") + "/api/ps"
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # local: no proxy
     with opener.open(url, timeout=30) as r:
@@ -68,6 +77,7 @@ def ollama_model_info(client: OpenAI, model: str) -> dict:
     return {
         "context_length": info["context_length"],
         "gpu_share": round(info["size_vram"] / info["size"], 2) if info["size"] else 0.0,
+        "tokens_per_second": round(speed, 1),
         "digest": info["digest"],
         "quantization": info.get("details", {}).get("quantization_level"),
     }

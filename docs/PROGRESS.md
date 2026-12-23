@@ -9,7 +9,7 @@ _Last updated: 2026-12-22 · Session 3 (phase A, code of phase B)_
 
 - **Phase A is done. The code for phase B is done.** Next is the speed test, then the pilot.
 - 5 task families, 4 splits, 4 fault types, 3 scripted baselines, 4 harnesses, rule labeler, paired
-  comparison, parallel runs, resume. 125 tests passing.
+  comparison, parallel runs, resume. 127 tests passing.
 - **Env API version:** 1.1 · **Trace schema:** 1.1 (ADR 0004)
 - **Code location:** GitHub repo `tracelab`.
 - **Compute (D2):** no money. Kaggle 2 x T4 for the main runs, the owner's laptop (RTX 3050, 4 GB) for
@@ -249,5 +249,8 @@ One entry per working day, updated at the end of every work block.
 - Removed task parts that had nothing to do.
 - Wrote down the setup and the tests before looking at any test task (ADR 0007).
 - Prepared the main runs: 2,400 episodes in two parts.
+
+- First start of `main1` was far too slow, so it was stopped. The script did not check that the GPU was really
+  used. Now it does, and stops within minutes if something is wrong (ADR 0007, "Changes after the freeze").
 
 **Next:** the owner runs `main1` and `main2`.
