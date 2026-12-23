@@ -250,7 +250,7 @@ One entry per working day, updated at the end of every work block.
 - Wrote down the setup and the tests before looking at any test task (ADR 0007).
 - Prepared the main runs: 2,400 episodes in two parts.
 
-- First start of `main1` was far too slow, so it was stopped. The script did not check that the GPU was really
-  used. Now it does, and stops within minutes if something is wrong (ADR 0007, "Changes after the freeze").
+- First start of `main1` was far too slow, so it was stopped: the Kaggle session had no GPU (confirmed in its
+  log), and the script did not check for one. Now it does, and stops within minutes if something is wrong (ADR 0007, "Changes after the freeze").
 
 **Next:** the owner runs `main1` and `main2`.
