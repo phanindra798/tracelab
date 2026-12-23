@@ -171,7 +171,8 @@ def _cmd_run(args) -> int:
         if info["tokens_per_second"] < args.min_speed:
             raise SystemExit(
                 f"Too slow: {info['tokens_per_second']} tokens per second, with "
-                f"{info['gpu_share']:.0%} of the model on the GPU. Expected at least {args.min_speed:.0f}. Not starting."
+                f"{info['gpu_share']:.0%} of the model on the GPU. Expected at least "
+                f"{args.min_speed:.0f}. Not starting."
             )
     old: list[Trace] = []
     if args.resume and run_dir.exists():
