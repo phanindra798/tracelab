@@ -10,7 +10,7 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass
 
-from tracelab.analysis.predicates import Goal
+from tracelab.analysis.predicates import Goal, goal_satisfied
 from tracelab.envs.base import ContainerState, ObjectState, State
 from tracelab.envs.dynamics import base_location, enclosing_container, object_on_top_of
 
@@ -103,18 +103,24 @@ Job = tuple[list[Goal], str] | None
 
 def _move_to_pad(rng: random.Random, s: State, obj: str) -> Job:
     pad = rng.choice(s.locations)
-    name = _describe(rng, s, obj)
+    goal = Goal(type="on_location", object=obj, target=pad)
+    name = _describe(rng, s, obj, target=pad)
+    if name is None or goal_satisfied(s, goal):  # nothing to do is not a job
+        return None
     # A cube on top of a cube on this pad also counts as "on the pad" in everyday language.
     text = f"put {name} directly on the {pretty(pad)} (not on another cube)"
-    return ([Goal(type="on_location", object=obj, target=pad)], text) if name else None
+    return [goal], text
 
 
 def _put_away(rng: random.Random, s: State, obj: str) -> Job:
     box = rng.choice(sorted(s.containers))
-    name = _describe(rng, s, obj)
+    goal = Goal(type="in_closed_container", object=obj, target=box)
+    name = _describe(rng, s, obj, target=box)
+    if name is None or goal_satisfied(s, goal):
+        return None
     # Not "close the lid": with two boxes it would be unclear which one.
     text = f"put {name} in the {_box(s, box)} and close the {_box(s, box)}"
-    return ([Goal(type="in_closed_container", object=obj, target=box)], text) if name else None
+    return [goal], text
 
 
 def _build_tower(s: State, tower: list[str]) -> Job:
@@ -160,21 +166,24 @@ def _unique_color(s: State, obj_id: str) -> str | None:
     return f"the {color} cube" if len(same) == 1 else None
 
 
-def _describe(rng: random.Random, s: State, obj_id: str) -> str | None:
-    """A phrase that fits exactly one cube in the start scene, or None."""
+def _describe(rng: random.Random, s: State, obj_id: str, target: str) -> str | None:
+    """A phrase that fits exactly one cube in the start scene, or None.
+
+    Never names the target as the starting place ("put the cube that starts in the box in the box").
+    """
     options = []
     if by_color := _unique_color(s, obj_id):
         options.append(by_color)
     box = enclosing_container(s, obj_id)
     if box:
-        if sum(enclosing_container(s, o) == box for o in s.objects) == 1:
+        if box != target and sum(enclosing_container(s, o) == box for o in s.objects) == 1:
             options.append(f"the cube that starts inside the {_box(s, box)}")
     else:
         pad = base_location(s, obj_id)
         on_pad = [
             o for o in s.objects if base_location(s, o) == pad and enclosing_container(s, o) is None
         ]
-        if len(on_pad) == 1:
+        if pad != target and len(on_pad) == 1:
             options.append(f"the cube that starts on the {pretty(pad)}")  # type: ignore[arg-type]
     return rng.choice(options) if options else None
 

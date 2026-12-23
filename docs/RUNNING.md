@@ -17,7 +17,8 @@ Always start with the speed test. It plays 5–10 episodes and prints how many h
    !git clone -q https://github.com/phanindra798/tracelab /tmp/tracelab || git -C /tmp/tracelab pull -q
    !cd /tmp/tracelab && python scripts/kaggle.py
    ```
-   For the pilot, add `--plan pilot` (about 2 hours) or `--plan pilot2` (about 1 hour) at the end.
+   For the pilot, add `--plan pilot` (about 2 hours), `--plan pilot2` (about 1 hour), or `--plan main1` and `--plan main2`
+   (about 7 hours each) at the end.
 3. When it has finished, download `tracelab-<plan>.zip` from the **Output** panel.
 4. Stop the session. Idle time also uses up the weekly GPU hours.
 

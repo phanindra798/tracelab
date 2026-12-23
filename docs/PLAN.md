@@ -177,6 +177,11 @@ DistillLab: some closed providers restrict training on their outputs.
 - Based on 10 episodes each, so expect some error. The pilot gives better numbers.
 - A large model only as a small comparison on Groq's free plan (2–5 episodes a day).
 
+### Main runs (frozen, ADR 0007)
+
+E1, E2 and E2b together: 2 models x (baseline/high, verify/high, nudge/high, baseline/none) x 300 `test_iid` tasks =
+2,400 episodes. This replaces the rows E1, E2 and E2b above.
+
 ## 8. Physics (Level 1)
 
 - One-day spike: MuJoCo + Menagerie arm versus robosuite. Written up as an ADR.

@@ -75,7 +75,7 @@ def main(argv: list[str] | None = None) -> int:
     p_label.add_argument("run_dir")
 
     p_cmp = sub.add_parser("compare", help="Compare two runs on the same tasks (B minus A).")
-    p_cmp.add_argument("run_a")
+    p_cmp.add_argument("run_a", help="One run, or several joined by commas (same order in B).")
     p_cmp.add_argument("run_b")
 
     args = parser.parse_args(argv)
@@ -316,14 +316,16 @@ def _cmd_compare(args) -> int:
     # Only episodes that both runs have, matched by task and seed.
     a, b = (
         {
-            (t.task.task_id, t.env.episode_seed): t
+            (t.task.task_id, t.env.episode_seed, i): t
+            for i, run in enumerate(runs.split(","))  # 1st run of A against 1st run of B, ...
             for t in _load(run)
             if t.outcome.termination != "error"
         }
-        for run in (args.run_a, args.run_b)
+        for runs in (args.run_a, args.run_b)
     )
     shared = sorted(a.keys() & b.keys())
-    print(f"A = {Path(args.run_a).name}\nB = {Path(args.run_b).name}")
+    for name, runs in (("A", args.run_a), ("B", args.run_b)):
+        print(f"{name} = {', '.join(Path(r).name for r in runs.split(','))}")
     print(f"{len(shared)} shared episodes (A has {len(a)}, B has {len(b)})\n")
     print(f"{'':12s}{'A':>9s}{'B':>9s}{'B - A':>9s}   95% CI               p")
     for name, value in _COMPARED.items():

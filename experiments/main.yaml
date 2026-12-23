@@ -1,0 +1,7 @@
+# Main runs on the test split. Frozen setup and analysis plan: docs/decisions/0007.
+# Started by: python scripts/kaggle.py --plan main1   (then: --plan main2)
+policy: llm
+provider: ollama
+split: test_iid
+n: 60             # 60 tasks per family = 300 episodes per setup
+max_minutes: 330  # two setups per part must fit into Kaggle's 12 hours

@@ -173,3 +173,11 @@ def test_ollama_parser_error_is_a_model_failure(tmp_path, ollama, monkeypatch):
     trace = next(read_traces(tmp_path / "r" / "traces.jsonl"))
     assert trace.steps[0].tool_result.error_code == "malformed_tool_call"
     assert trace.outcome.termination == "give_up"
+
+
+def test_compare_several_runs_at_once(tmp_path, capsys):
+    for name, policy in (("a1", "random"), ("a2", "oracle"), ("b1", "random"), ("b2", "oracle")):
+        run(tmp_path, name, "--policy", policy, "--n", "1")
+    capsys.readouterr()
+    main(["compare", f"{tmp_path}/a1,{tmp_path}/a2", f"{tmp_path}/b1,{tmp_path}/b2"])
+    assert "10 shared episodes" in capsys.readouterr().out  # 5 tasks x 2 models

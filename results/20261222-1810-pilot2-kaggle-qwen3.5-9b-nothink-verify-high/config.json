@@ -1,0 +1,28 @@
+{
+  "families": "pick_place,sort_by_color,stack,container_lid,multi_step",
+  "split": "val",
+  "n": 10,
+  "tasks": null,
+  "config": "experiments/pilot2.yaml",
+  "policy": "llm",
+  "faults": "high",
+  "harness": "verify",
+  "repeats": 1,
+  "provider": "ollama",
+  "model": "qwen3.5:9b",
+  "temperature": 0.0,
+  "reasoning_effort": "none",
+  "episode_seed": 0,
+  "max_steps": null,
+  "workers": 4,
+  "max_minutes": 90,
+  "out_dir": "/kaggle/working/tracelab-results",
+  "run_id": "20261222-1810-pilot2-kaggle-qwen3.5-9b-nothink-verify-high",
+  "git_commit": "5f7f839",
+  "model_info": {
+    "context_length": 16384,
+    "gpu_share": 1.0,
+    "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+    "quantization": "Q4_K_M"
+  }
+}

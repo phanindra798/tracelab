@@ -5,7 +5,7 @@ import random
 
 import pytest
 
-from tracelab.analysis.predicates import all_satisfied
+from tracelab.analysis.predicates import all_satisfied, goal_satisfied
 from tracelab.tasks.generator import (
     FAMILIES,
     HELD_OUT_COMBOS,
@@ -103,3 +103,16 @@ def test_instructions_leave_no_room_for_two_readings():
                 for box in closed:
                     color = task.initial_state.containers[box].color
                     assert f"close the {color} box" in text
+
+
+def test_every_pad_and_box_job_has_something_to_do():
+    for family in ("pick_place", "container_lid", "multi_step"):
+        for split in SPLITS:
+            for task in tasks(family, split)[:100]:
+                jobs = [g for g in task.goals if g.type in ("on_location", "in_closed_container")]
+                assert not any(goal_satisfied(task.initial_state, g) for g in jobs)
+                for box in task.initial_state.containers.values():
+                    same = f"starts inside the {box.color} box in the {box.color} box"
+                    assert same not in task.instruction
+                for pad in ("left pad", "center pad", "right pad", "back pad"):
+                    assert f"starts on the {pad} directly on the {pad}" not in task.instruction

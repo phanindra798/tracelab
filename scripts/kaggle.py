@@ -69,6 +69,9 @@ PLANS = {
         ("baseline", "off", "very_high"),
         ("baseline", "on", "none"),
     ],
+    # The main runs (ADR 0007), in two parts because a Kaggle session ends after 12 hours.
+    "main1": [("baseline", "off", "high"), ("verify", "off", "high")],
+    "main2": [("nudge", "off", "high"), ("baseline", "off", "none")],
     "pilot2": [("baseline", "off", "high"), ("verify", "off", "high")],
 }
 
@@ -84,7 +87,8 @@ def run_job(
     mode = "think" if thinking == "on" else "nothink"
     label = f"{model.replace(':', '-')}-{mode}-{harness}-{faults}"
     run_id = f"{datetime.now():%Y%m%d-%H%M}-{args.plan}-kaggle-{label}"
-    config = "speed_test.yaml" if args.plan == "speed" else f"{args.plan}.yaml"
+    configs = {"speed": "speed_test.yaml", "main1": "main.yaml", "main2": "main.yaml"}
+    config = configs.get(args.plan, f"{args.plan}.yaml")
     cmd = ["uv", "run", "--no-sync", "tracelab", "run", "--config", f"experiments/{config}"]
     cmd += ["--model", model, "--faults", faults, "--harness", harness]
     cmd += ["--workers", str(WORKERS)]

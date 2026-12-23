@@ -9,7 +9,7 @@ _Last updated: 2026-12-22 · Session 3 (phase A, code of phase B)_
 
 - **Phase A is done. The code for phase B is done.** Next is the speed test, then the pilot.
 - 5 task families, 4 splits, 4 fault types, 3 scripted baselines, 4 harnesses, rule labeler, paired
-  comparison, parallel runs, resume. 123 tests passing.
+  comparison, parallel runs, resume. 125 tests passing.
 - **Env API version:** 1.1 · **Trace schema:** 1.1 (ADR 0004)
 - **Code location:** GitHub repo `tracelab`.
 - **Compute (D2):** no money. Kaggle 2 x T4 for the main runs, the owner's laptop (RTX 3050, 4 GB) for
@@ -20,10 +20,11 @@ _Last updated: 2026-12-22 · Session 3 (phase A, code of phase B)_
 
 `docs/PLAN.md` is the detailed plan (approved 2026-12-22). How to run on each machine: `docs/RUNNING.md`.
 
-1. **Owner:** run pilot 2 on Kaggle (`python scripts/kaggle.py --plan pilot2`, about 1 hour), send the zip.
-2. Replay every false claim again. If the wording is clear now, freeze tasks, prompts, harness and fault level.
-3. Main runs E1 and E2 on `test_iid`.
-4. **Owner:** a look at the * items in ADR 0004 and 0005, and at ADR 0006; D4 hours per week.
+1. **Owner:** run the main experiments on Kaggle: `--plan main1`, then `--plan main2` (about 7 hours each). Send
+   both zips.
+2. Analyse exactly as written in ADR 0007. Results table in the README.
+3. Hand labels: the owner labels failures without seeing the automatic labels.
+4. **Owner:** a look at the * items in ADR 0004 and 0005; D4 hours per week.
 
 ## Done log
 
@@ -49,6 +50,7 @@ _Last updated: 2026-12-22 · Session 3 (phase A, code of phase B)_
 | 0004 | Env API 1.1 and schema 1.1: `give_up`, silent failures, `turn`, `reasoning`, clean splits, step budget 4x + 10 | Protects the main metric and the DistillLab data |
 | 0005 | Free compute (Kaggle, laptop), reasoning goes back into the history, runs with too little context are refused | No budget now; avoids measuring our harness instead of the model |
 | 0006 | Clearer instructions; thinking off and `high` faults for the main runs (to be confirmed by pilot 2) | 10 of 26 false claims in pilot 1 were our fault |
+| 0007 | Frozen setup and analysis plan for the main runs | Decided before seeing any test result, so nobody can move the goalposts |
 
 ## Results (every number needs a run_id)
 
@@ -131,6 +133,22 @@ as solved; the summary now reports this as `give_ups_at_goal`).
 **New tasks after the wording fix:** run `20261222-careful-high-v2`, the careful policy solves 398/400 (98–100%)
 with 0 false claims, so the new tasks are fair.
 
+**Pilot 2 on Kaggle (2026-12-22, commit 5f7f839, `high`, thinking off, 50 `val` tasks per row, no technical errors).**
+
+| run_id | Solved (95% CI) | False claims | Gave up, not solved | Out of steps | Steps |
+|---|---|---|---|---|---|
+| 20261222-1736-pilot2-kaggle-qwen3.5-4b-nothink-baseline-high | 39/50 (65–87%) | 5 | 3 | 3 | 15.7 |
+| 20261222-1756-pilot2-kaggle-qwen3.5-4b-nothink-verify-high | 40/50 (67–89%) | 1 | 5 | 4 | 19.2 |
+| 20261222-1736-pilot2-kaggle-qwen3.5-9b-nothink-baseline-high | 41/50 (69–90%) | 3 | 5 | 1 | 13.8 |
+| 20261222-1810-pilot2-kaggle-qwen3.5-9b-nothink-verify-high | 40/50 (67–89%) | 1 | 7 | 2 | 16.2 |
+
+- All 10 false claims are real mistakes; the wording is clear now.
+- Early sign: with `verify`, fewer false claims (8 → 2 in 100, p = 0.11), but not more solved tasks. Agents fail more
+  honestly instead. The main runs test this on new tasks.
+- 20 episodes ended in a `give_up` without success, nearly always because the agent could not see a cube.
+
+**Final tasks:** run `20261223-careful-high-v3`, the careful policy solves 398/400 with 0 false claims.
+
 Seen twice: the model picks a cube, then tries to pick it again 4 times. Checked: every tool result was in its
 messages, so the harness did not lose anything.
 
@@ -166,7 +184,7 @@ Ids stored in runs map like this: `96ee7e4` → `0f87fb4`, `0cf6d9c` → `c092d0
 |---|---|---|
 | API cost ($) | 0 (Groq free tier) | owner sets |
 | Groq requests | gpt-oss-20b: about 100 on 2026-12-21, about 32 on 2026-12-22. gpt-oss-120b: small tests on 2026-12-22 | 100/day/model (free tier) |
-| GPU hours | about 3 on 2026-12-22 | about 30 a week on Kaggle (free) |
+| GPU hours | about 4.5 on 2026-12-22 | about 30 a week on Kaggle (free) |
 
 ## Daily log
 
@@ -225,3 +243,11 @@ One entry per working day, updated at the end of every work block.
 
 **Next:** the owner runs pilot 2 (about 1 hour).
 
+### 2026-12-23 (day 3)
+- Pilot 2 (run by the owner): 200 episodes, no technical errors. The new wording is clear.
+- First sign that `verify` lowers false "done" claims, but it is not proven yet.
+- Removed task parts that had nothing to do.
+- Wrote down the setup and the tests before looking at any test task (ADR 0007).
+- Prepared the main runs: 2,400 episodes in two parts.
+
+**Next:** the owner runs `main1` and `main2`.
