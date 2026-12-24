@@ -53,3 +53,5 @@ steps, tokens, repaired faults, single families, single models.
   the beginning with the same models, tasks, faults, harnesses and tests.
 - Only the start-up changed: the script now needs 2 GPUs and at least 10 tokens per second, uses the same
   Ollama version as the pilots (0.40.25), and stops after 8 technical errors in a row.
+- **2026-12-24:** `main2` was started again after the download of Ollama broke off in its first minute. No episode had
+  been played. Nothing else changed. Results: `docs/RESULTS.md`.

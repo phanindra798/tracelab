@@ -3,11 +3,11 @@
 > Living status file. The AI reads this at the start of every session and after any
 > compaction, and updates it at the end of every work block.
 
-_Last updated: 2026-12-22 · Session 3 (phase A, code of phase B)_
+_Last updated: 2026-12-24_
 
 ## Current status
 
-- **Phase A is done. The code for phase B is done.** Next is the speed test, then the pilot.
+- **The main experiment is done. H1 and H2 are supported** (`docs/RESULTS.md`).
 - 5 task families, 4 splits, 4 fault types, 3 scripted baselines, 4 harnesses, rule labeler, paired
   comparison, parallel runs, resume. 127 tests passing.
 - **Env API version:** 1.1 · **Trace schema:** 1.1 (ADR 0004)
@@ -20,10 +20,9 @@ _Last updated: 2026-12-22 · Session 3 (phase A, code of phase B)_
 
 `docs/PLAN.md` is the detailed plan (approved 2026-12-22). How to run on each machine: `docs/RUNNING.md`.
 
-1. **Owner:** run the main experiments on Kaggle: `--plan main1`, then `--plan main2` (about 7 hours each). Send
-   both zips.
-2. Analyse exactly as written in ADR 0007. Results table in the README.
-3. Hand labels: the owner labels failures without seeing the automatic labels.
+1. **Owner:** read `docs/RESULTS.md` and be able to explain it in simple words.
+2. Hand labels: the owner labels a sample of failures without seeing the automatic labels.
+3. Decide what comes next: DistillLab (H3, H4), or first E4 (`test_ood`), a third model, or physics.
 4. **Owner:** a look at the * items in ADR 0004 and 0005; D4 hours per week.
 
 ## Done log
@@ -149,6 +148,8 @@ with 0 false claims, so the new tasks are fair.
 
 **Final tasks:** run `20261223-careful-high-v3`, the careful policy solves 398/400 with 0 false claims.
 
+**Main experiment (2026-12-23 and 24, commit 0761539): see `docs/RESULTS.md`.**
+
 Seen twice: the model picks a cube, then tries to pick it again 4 times. Checked: every tool result was in its
 messages, so the harness did not lose anything.
 
@@ -184,7 +185,7 @@ Ids stored in runs map like this: `96ee7e4` → `0f87fb4`, `0cf6d9c` → `c092d0
 |---|---|---|
 | API cost ($) | 0 (Groq free tier) | owner sets |
 | Groq requests | gpt-oss-20b: about 100 on 2026-12-21, about 32 on 2026-12-22. gpt-oss-120b: small tests on 2026-12-22 | 100/day/model (free tier) |
-| GPU hours | about 4.5 on 2026-12-22 | about 30 a week on Kaggle (free) |
+| GPU hours | about 17 from 2026-12-22 to 12-24 | about 30 a week on Kaggle (free) |
 
 ## Daily log
 
@@ -254,3 +255,14 @@ One entry per working day, updated at the end of every work block.
   log), and the script did not check for one. Now it does, and stops within minutes if something is wrong (ADR 0007, "Changes after the freeze").
 
 **Next:** the owner runs `main1` and `main2`.
+
+### 2026-12-24 (day 4)
+- `main1` and `main2` are complete (run by the owner): 2,400 episodes, none missing, no technical errors. One start of
+  `main2` had failed because the download of Ollama broke off; it was started again.
+- Checked validity first: every episode was replayed and matches. Only then looked at the results.
+- **H1 supported:** faults raise false "done" claims from 3.8% to 10.3% (p < 0.001).
+- **H2 supported:** `verify` 3.2% against `nudge` 9.3% (p < 0.001).
+- Solved tasks did not change significantly. Full report: `docs/RESULTS.md`.
+- Random policy on the final tasks: 5/400 solved, 318 false claims (run `20261224-random-high-v3`).
+
+**Next:** hand labels, then decide the next big step.

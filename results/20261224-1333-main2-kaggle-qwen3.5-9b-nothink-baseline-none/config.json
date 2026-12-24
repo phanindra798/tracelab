@@ -1,0 +1,30 @@
+{
+  "families": "pick_place,sort_by_color,stack,container_lid,multi_step",
+  "split": "test_iid",
+  "n": 60,
+  "tasks": null,
+  "config": "experiments/main.yaml",
+  "policy": "llm",
+  "faults": "none",
+  "harness": "baseline",
+  "repeats": 1,
+  "provider": "ollama",
+  "model": "qwen3.5:9b",
+  "temperature": 0.0,
+  "reasoning_effort": "none",
+  "episode_seed": 0,
+  "max_steps": null,
+  "workers": 4,
+  "max_minutes": 330,
+  "min_speed": 10.0,
+  "out_dir": "/kaggle/working/tracelab-results",
+  "run_id": "20261224-1333-main2-kaggle-qwen3.5-9b-nothink-baseline-none",
+  "git_commit": "0761539",
+  "model_info": {
+    "context_length": 16384,
+    "gpu_share": 1.0,
+    "tokens_per_second": 23.6,
+    "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+    "quantization": "Q4_K_M"
+  }
+}
