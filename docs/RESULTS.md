@@ -6,7 +6,8 @@ missing, there were no technical errors, and every episode was replayed and matc
 
 ## In short
 1. **Faults cause false "done" claims.** They rise from 3.8% to 10.3%.
-2. **Looking again fixes most of them. Just asking "are you sure?" does not.** 3.2% against 9.3%.
+2. **Looking again fixes most of them, much more than just asking "are you sure?".** 3.2% against 9.3%. Asking
+   helped the 9B model but not the 4B model.
 3. **Checking makes the agent more honest, not clearly more skilled.** The gain in solved tasks (72.8% to 75.5%)
    could be chance.
 

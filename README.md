@@ -4,7 +4,7 @@
 every comparison backed by statistics.**
 
 > **When a robot action silently fails, LLM agents often say "done" anyway. Making them look again cuts these
-> false claims by about two thirds. Asking "are you sure?" does not.**
+> false claims by about two thirds. Just asking "are you sure?" helped one model and not the other.**
 
 ## Main result
 
